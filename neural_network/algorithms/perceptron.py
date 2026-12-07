@@ -1,0 +1,22 @@
+from data_tools import numeric_rows
+from neural_network.algorithms.logistic import linear
+
+
+def train(X, y, rate=0.1, epochs=100, adaline=False):
+    """Mã hóa y bằng -1/+1. PLA dùng dấu, ADALINE học với đầu ra tuyến tính."""
+    X = numeric_rows(X)
+    if len(X) != len(y) or any(label not in (-1, 1) for label in y):
+        raise ValueError("Cần nhãn -1 hoặc +1 cho mỗi dòng")
+    w, b = [0.0] * len(X[0]), 0.0
+    for _ in range(epochs):
+        mistakes = 0
+        for row, target in zip(X, y):
+            z = linear(row, w, b)
+            label = 1 if z >= 0 else -1
+            error = target - (z if adaline else label)
+            w = [weight + rate * error * x for weight, x in zip(w, row)]
+            b += rate * error
+            mistakes += label != target
+        if not adaline and mistakes == 0:
+            break
+    return w, b
