@@ -9,11 +9,13 @@ def sigmoid(z):
     """Đổi điểm tuyến tính z thành đầu ra của neuron logistic.
 
     Giá trị tại z=0 là 0.5, thường là ngưỡng phân lớp nhị phân.
-    Dùng logaddexp để tính log mẫu số một cách ổn định.
-    Sau đó lấy hàm mũ của số đối để thu được xác suất.
+    Công thức là 1 / (1 + exp(-z)) cho một số hoặc một mảng.
+    Khi z rất âm, mẫu số có thể thành vô cực và kết quả làm tròn về 0.
     Trả một số từ 0 đến 1 để tính loss hoặc dự đoán.
     """
-    return np.exp(-np.logaddexp(0, -np.asarray(z, dtype=float)))
+    z = np.asarray(z, dtype=float)
+    with np.errstate(over="ignore"):
+        return 1 / (1 + np.exp(-z))
 
 
 def linear(x, weights, bias):
@@ -36,20 +38,22 @@ def softmax(scores):
     Trả mảng xác suất theo thứ tự lớp; tổng trên trục cuối xấp xỉ 1.
     """
     scores = np.asarray(scores, dtype=float)
-    values = np.exp(scores - scores.max(axis=-1, keepdims=True))
-    return values / values.sum(axis=-1, keepdims=True)
+    e = np.exp(scores - np.max(scores, axis=-1, keepdims=True))
+    return e / np.sum(e, axis=-1, keepdims=True)
 
 
 def binary_loss(z, y):
     """Tính binary cross-entropy của một mẫu từ logit z.
 
     Nhãn y có giá trị 0 hoặc 1.
-    Dùng log1p và exp(-abs(z)) để giữ cả các loss rất nhỏ.
+    Công thức trên giấy là -y*log(p) - (1-y)*log(1-p), với p = sigmoid(z).
     Ví dụ, z rất âm trong khi y=1 cho mức phạt lớn.
     Trả một giá trị loss để đo mức phù hợp với nhãn thật.
     """
     z = np.asarray(z, dtype=float)
-    return np.maximum(z, 0) - y * z + np.log1p(np.exp(-np.abs(z)))
+    # log1p(t) = log(1+t). Dùng logit để vẫn tính đúng khi p làm tròn thành 0 hoặc 1.
+    penalty = np.maximum(z, 0) - y * z
+    return penalty + np.log1p(np.exp(-np.abs(z)))
 
 
 def neuron_step(x, y, weights, bias, rate, loss="squared"):
@@ -64,7 +68,9 @@ def neuron_step(x, y, weights, bias, rate, loss="squared"):
         raise ValueError("loss phải là squared hoặc bce")
     x = np.asarray(x)
     o = sigmoid(x @ weights + bias)
-    delta = 2 * (o - y) * o * (1 - o) if loss == "squared" else o - y
+    delta = o - y
+    if loss == "squared":
+        delta *= 2 * o * (1 - o)
     updated = weights - rate * delta * x
     if not isinstance(weights, np.ndarray):
         updated = updated.tolist()
@@ -97,10 +103,11 @@ def one_vs_rest(X, labels, **options):
     Dùng chung tập đặc trưng X và các tùy chọn của train_binary.
     Trả từ điển ánh xạ nhãn lớp sang (trọng số, bias) của neuron đó.
     """
-    return {
-        c: train_binary(X, [int(y == c) for y in labels], **options)
-        for c in dict.fromkeys(labels)
-    }
+    models = {}
+    for c in dict.fromkeys(labels):
+        targets = [int(y == c) for y in labels]
+        models[c] = train_binary(X, targets, **options)
+    return models
 
 
 def predict_ovr(row, models):
@@ -111,4 +118,5 @@ def predict_ovr(row, models):
     Sigmoid tăng theo logit nên có thể so trực tiếp các điểm tuyến tính.
     Trả nhãn của mô hình có điểm cao nhất cho mẫu này.
     """
-    return max(models, key=lambda c: linear(row, *models[c]))
+    scores = {c: linear(row, w, b) for c, (w, b) in models.items()}
+    return max(scores, key=scores.get)

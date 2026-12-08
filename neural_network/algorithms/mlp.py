@@ -1,7 +1,5 @@
 """MLP phân loại. Mỗi hàng của X là một mẫu, mỗi hàng của W là một neuron."""
 
-from itertools import chain, pairwise
-
 import numpy as np
 
 from data_tools import numeric_matrix
@@ -29,16 +27,19 @@ def backward(layers, activations, target):
     Với lớp ẩn tanh, nhân thêm đạo hàm 1 - a².
     Trả các cặp (dW, db) theo thứ tự các lớp.
     """
-    delta = np.atleast_2d(activations[-1]).copy()
+    p = np.atleast_2d(activations[-1])
     target = np.atleast_1d(target)
-    if target.shape != (len(delta),):
+    if target.shape != (len(p),):
         raise ValueError("Cần một chỉ số lớp thật cho mỗi dòng")
-    delta[np.arange(len(delta)), target] -= 1
-    delta /= len(delta)
+    one_hot = np.zeros_like(p)
+    one_hot[np.arange(len(p)), target] = 1
+    delta = (p - one_hot) / len(p)
     grads = []
     for i in reversed(range(len(layers))):
         a = np.atleast_2d(activations[i])
-        grads.append((delta.T @ a, delta.sum(axis=0)))
+        dW = delta.T @ a
+        db = np.sum(delta, axis=0)
+        grads.append((dW, db))
         if i:
             delta = (delta @ layers[i][0]) * (1 - a**2)
     return grads[::-1]
@@ -61,17 +62,22 @@ def fit(X, y, hidden=(8,), epochs=150, rate=0.05, seed=0, batch_size=1, momentum
     targets = np.array([index[c] for c in y])
     layers = initialize([X.shape[1], *hidden, len(classes)], seed)
     rng = np.random.default_rng(seed)
-    params = list(chain.from_iterable(layers))  # W₁, b₁, W₂, b₂, ...
-    velocity = [np.zeros_like(p) for p in params]
+    previous = [(0, 0)] * len(layers)
     for _ in range(epochs):
         order = rng.permutation(len(X))
         for start in range(0, len(X), batch_size):
             batch = order[start:start + batch_size]
             A, _ = forward(layers, X[batch])
             grads = backward(layers, A, targets[batch])
-            for p, dp, v in zip(params, chain.from_iterable(grads), velocity):
-                v[:] = momentum * v - rate * dp
-                p += v
+            for i, (dW, db) in enumerate(grads):
+                W, b = layers[i]
+                if momentum:
+                    old_dW, old_db = previous[i]
+                    dW = dW + momentum * old_dW
+                    db = db + momentum * old_db
+                    previous[i] = dW, db
+                W -= rate * dW
+                b -= rate * db
     return layers, classes
 
 
@@ -101,7 +107,8 @@ def initialize(sizes, seed=0):
         raise ValueError("Cần kích thước dương cho mỗi lớp")
     rng = np.random.default_rng(seed)
     layers = []
-    for inputs, outputs in pairwise(sizes):
+    for i in range(len(sizes) - 1):
+        inputs, outputs = sizes[i], sizes[i + 1]
         bound = np.sqrt(6 / (inputs + outputs))
         W = rng.uniform(-bound, bound, (outputs, inputs))
         layers.append((W, np.zeros(outputs)))
@@ -117,4 +124,4 @@ def cross_entropy(logits, target):
     """
     z = np.asarray(logits, dtype=float)
     z = z - z.max()
-    return float(np.logaddexp.reduce(z) - z[target])
+    return float(np.log(np.sum(np.exp(z))) - z[target])

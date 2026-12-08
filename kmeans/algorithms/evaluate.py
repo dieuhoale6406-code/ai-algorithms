@@ -16,9 +16,14 @@ def elbow(X, k_values, runs=5, algorithm=kmeans):
     """
     if runs < 1:
         raise ValueError("runs phải >= 1")
-    return [
-        (k, min(algorithm(X, k, seed=s)[2][-1] for s in range(runs))) for k in k_values
-    ]
+    table = []
+    for k in k_values:
+        costs = []
+        for seed in range(runs):
+            _, _, history = algorithm(X, k, seed=seed)
+            costs.append(history[-1])
+        table.append((k, min(costs)))
+    return table
 
 
 def purity(labels, truth):

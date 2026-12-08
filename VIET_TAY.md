@@ -25,7 +25,7 @@ Mỗi dòng dưới đây trỏ đến tệp Python đang dùng để chạy bà
 
 | Thuật toán | Hàm trong mã nguồn | Bước quyết định |
 |---|---|---|
-| K-Means | [`kmeans`](kmeans/algorithms/kmeans.py) | Mỗi cột của `costs` là chi phí tới một tâm. `costs.argmin(axis=1)` gán từng điểm. Tâm mới là `np.mean(group, axis=0)`. |
+| K-Means | [`kmeans`](kmeans/algorithms/kmeans.py) | Mỗi hàng của `costs` ứng với một tâm, mỗi cột ứng với một điểm. `np.argmin(costs, axis=0)` chọn tâm cho từng điểm. Tâm mới là `np.mean(group, axis=0)`. |
 | K-Medians | [`kmedians`, `manhattan`](kmeans/algorithms/kmedians.py) | Dùng tổng trị tuyệt đối và `np.median(group, axis=0)` trong cùng vòng lặp. |
 | Elbow | [`elbow`](kmeans/algorithms/evaluate.py) | Mỗi k chạy nhiều lần, lấy chi phí cuối thấp nhất. Tìm vùng chi phí bắt đầu giảm chậm. |
 | Purity | [`purity`](kmeans/algorithms/evaluate.py) | Cộng số phần tử thuộc lớp đông nhất của mỗi cụm, chia tổng số mẫu. Cần có nhãn thật. |
@@ -44,7 +44,7 @@ Mỗi dòng dưới đây trỏ đến tệp Python đang dùng để chạy bà
 | Khởi tạo Xavier | [`initialize`](neural_network/algorithms/mlp.py) | Trọng số đều trong khoảng đối xứng với biên `sqrt(6/(n_in+n_out))`. Bias bằng 0. |
 | Lan truyền xuôi MLP | [`forward`](neural_network/algorithms/mlp.py), [`softmax`](neural_network/algorithms/logistic.py) | Mỗi lớp tính `A @ W.T + b`. Lớp ẩn dùng tanh, lớp cuối dùng softmax theo từng hàng. |
 | Backprop, cross-entropy | [`backward`, `cross_entropy`](neural_network/algorithms/mlp.py) | Delta cuối bằng `(p-one_hot)/số_mẫu`. Ở mỗi lớp, `dW = delta.T @ prev`, `db = delta.sum(axis=0)`. Truyền ngược qua W cũ và nhân đạo hàm tanh. |
-| SGD, mini-batch, toàn batch và momentum | [`fit`, `predict`](neural_network/algorithms/mlp.py) | Chọn số mẫu mỗi lần cập nhật. Với momentum, `v = momentum*v - rate*gradient`, rồi cộng v vào tham số. Dự đoán lấy lớp có xác suất lớn nhất. |
+| SGD, mini-batch, toàn batch và momentum | [`fit`, `predict`](neural_network/algorithms/mlp.py) | Bước chuẩn là `W -= rate*dW` và `b -= rate*db`. Nếu đề cho momentum, cộng thêm `momentum * gradient_cũ` vào gradient trước bước cập nhật. Dự đoán lấy lớp có xác suất lớn nhất. |
 | Sai phân trung tâm và gradient | [`derivative`, `gradient`](neural_network/calculus/derivatives.py) | Lấy `(f(x+h)-f(x-h))/(2*h)`. Nhiều biến thì dịch từng tọa độ, giữ nguyên các tọa độ còn lại. |
 | Gradient Descent một hoặc nhiều biến | [`minimize_1d`, `minimize`](neural_network/calculus/gradient_descent.py) | `point -= rate * slope`. Dừng khi chuẩn gradient đủ nhỏ hoặc hết số bước. |
 | Đạo hàm ký hiệu | [`differentiate`](neural_network/calculus/symbolic.py) | Khi ôn trên máy, `sp.diff(expr, x)` cho công thức theo x. Khi viết giấy, dùng quy tắc dây chuyền. |

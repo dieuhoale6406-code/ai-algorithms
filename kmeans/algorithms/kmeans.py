@@ -29,29 +29,43 @@ def kmeans(X, k, *, initial=None, seed=0, max_iter=100, trace=False,
     Trả nhãn cuối, tâm cuối và chi phí sau mỗi lần cập nhật.
     """
     X = numeric_matrix(X)
-    points = list(dict.fromkeys(map(tuple, X)))
-    if not 1 <= k <= len(points) or max_iter < 1:
-        raise ValueError("Cần 1 <= k <= số điểm phân biệt và max_iter >= 1")
-    C = numeric_matrix(Random(seed).sample(points, k) if initial is None else initial).copy()
-    if C.shape != (k, X.shape[1]):
-        raise ValueError("Tâm ban đầu phải có kích thước k × số đặc trưng")
-
-    labels = np.column_stack([distance(X, c) for c in C]).argmin(axis=1)
+    C = initial_centers(X, k, initial, seed)
+    if max_iter < 1:
+        raise ValueError("max_iter phải >= 1")
+    labels = np.argmin([distance(X, c) for c in C], axis=0)
     history = []
     for _ in range(max_iter):
         for j in range(k):
             group = X[labels == j]
             if len(group):
                 C[j] = center(group, axis=0)
-        costs = np.column_stack([distance(X, c) for c in C])
-        new = costs.argmin(axis=1)
-        history.append(float(costs.min(axis=1).sum()))
+        costs = np.array([distance(X, c) for c in C])  # Một hàng cho mỗi tâm.
+        old = labels
+        labels = np.argmin(costs, axis=0)
+        history.append(float(np.sum(np.min(costs, axis=0))))
         if trace:
-            print(f"Vòng {len(history)} | tâm: {C.tolist()} | nhãn: {new.tolist()} | J: {history[-1]}")
-        if np.array_equal(new, labels):
+            print(f"Vòng {len(history)} | tâm: {C.tolist()} | nhãn: {labels.tolist()} | J: {history[-1]}")
+        if np.array_equal(labels, old):
             break
-        labels = new
     return labels.tolist(), C.tolist(), history
+
+
+def initial_centers(X, k, initial, seed):
+    """Lấy k tâm ban đầu cho bảng số X.
+    Nếu đề cho tâm, dùng đúng thứ tự trong initial.
+    Nếu đề chỉ cho k, chọn ngẫu nhiên k điểm khác nhau.
+    Mỗi tâm phải có cùng số tọa độ với một dòng X.
+    Sao chép các tâm để có thể cập nhật trong vòng lặp.
+    """
+    points = list(dict.fromkeys(map(tuple, X)))
+    if not 1 <= k <= len(points):
+        raise ValueError("k phải từ 1 đến số điểm phân biệt")
+    if initial is None:
+        initial = Random(seed).sample(points, k)
+    C = numeric_matrix(initial)
+    if C.shape != (k, X.shape[1]):
+        raise ValueError("Tâm ban đầu phải có kích thước k × số đặc trưng")
+    return C.copy()
 
 
 def partition(X, k, distance, center, *, vectorized=False, **options):
@@ -63,6 +77,6 @@ def partition(X, k, distance, center, *, vectorized=False, **options):
     """
     if vectorized:
         return kmeans(X, k, distance=distance, center=center, **options)
-    metric = np.vectorize(distance, signature="(d),(d)->()", otypes=[float])
-    return kmeans(X, k, distance=metric,
-                  center=lambda group, axis: np.apply_along_axis(center, axis, group), **options)
+    return kmeans(X, k, **options,
+                  distance=lambda rows, c: [distance(x, c) for x in rows],
+                  center=lambda group, axis: [center(col) for col in group.T])

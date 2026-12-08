@@ -8,7 +8,7 @@ Bộ mã Python để học thuật toán Trí tuệ nhân tạo và điều ch�
 python -m pip install -r requirements.txt
 ```
 
-Ở K-Means, mỗi hàng ứng với một điểm và mỗi cột của bảng khoảng cách ứng với một tâm. Ở mạng nhiều lớp, phép nhân `X @ W.T + b` tính đầu vào của cả lớp cho một hoặc nhiều mẫu. Các thuật toán tìm kiếm dùng hàng đợi, ngăn xếp và bảng tra của Python. Nếu đề yêu cầu tự cài đặt bằng thư viện chuẩn, có thể học theo [bản Python trước khi dùng NumPy](https://github.com/dieuhoale6406-code/ai-algorithms/tree/4469992).
+Ở K-Means, mỗi hàng của dữ liệu `X` là một điểm. Trong bảng khoảng cách `costs`, mỗi hàng là một tâm, mỗi cột là một điểm. Ở mạng nhiều lớp, phép nhân `X @ W.T + b` tính đầu vào của cả lớp cho một hoặc nhiều mẫu. Các thuật toán tìm kiếm dùng hàng đợi, ngăn xếp và bảng tra của Python. Nếu đề yêu cầu tự cài đặt bằng thư viện chuẩn, có thể học theo [bản Python trước khi dùng NumPy](https://github.com/dieuhoale6406-code/ai-algorithms/tree/4469992).
 
 ## Tài liệu lý thuyết gốc
 
