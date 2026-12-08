@@ -2,6 +2,16 @@
 
 Bộ mã Python để học thuật toán Trí tuệ nhân tạo và điều chỉnh lời giải khi đổi đề. Python 3.10 trở lên. Các ví dụ chạy từ thư mục gốc, dùng thư viện chuẩn. Riêng phần tính công thức đạo hàm tự động dùng SymPy.
 
+## Tài liệu lý thuyết gốc
+
+Bộ mã dùng *Bài giảng môn Trí tuệ nhân tạo* của thầy **Phạm Minh Tuấn**, Khoa Công nghệ thông tin, Trường Đại học Bách khoa – Đại học Đà Nẵng, làm nguồn chính cho thuật ngữ và cách giải thích. Trang 5–8 của bản xem trước có mục lục. [Bài giảng trên Thư Viện Số](https://thuvienso.net/document/view/bai-giang-mon-tri-tue-nhan-tao-pham-minh-tuan-726284) · [Bản đọc online để đối chiếu nội dung chương](https://www.scribd.com/document/498758380/)
+
+| Nhóm mã | Phần lý thuyết dùng khi học |
+|---|---|
+| Tìm kiếm | Chương 3 trình bày không gian trạng thái, BFS và DFS. Slide *Tìm kiếm không có thông tin* còn liệt kê **tìm kiếm sâu dần** (IDDFS). Hàm `depth_limited` trong repo thực hiện một lượt tìm kiếm có giới hạn độ sâu của IDDFS. Chương 4 dùng để đối chiếu UCS, Best-first, A*, Minimax và Alpha–Beta. |
+| Mạng nơ-ron | Chương 9 đề cập đến rơi dốc, bình phương tối thiểu, Perceptron, ADALINE, hồi quy logistic và mạng nhiều lớp. Khi giải bài tính gradient, ghi rõ hàm mất mát của đề trước khi viết công thức cập nhật trọng số. |
+| K-Means | Mục lục chín chương không có mục riêng cho K-Means. Phần này trong repo bám theo slide lớp *Bài 16 – K-means Clustering* và dùng các đề cũ để đối chiếu yêu cầu về khoảng cách và tâm cụm. |
+
 ## Chọn một trong ba nhóm
 
 | Chủ đề | Trong thư mục |
