@@ -1,5 +1,7 @@
 # ai-algorithms
 
+**Ôn để code trên giấy:** bắt đầu từ [ba mẫu viết tay](VIET_TAY.md) cho BFS, K-Means và một bước học của neuron sigmoid.
+
 Bộ mã Python để học thuật toán Trí tuệ nhân tạo và điều chỉnh lời giải khi đổi đề. Dùng Python 3.10 trở lên và chạy các ví dụ từ thư mục gốc. Để học K-Means, mạng nơ-ron và chuẩn hóa dữ liệu, cài NumPy bằng lệnh sau.
 
 ```shell
