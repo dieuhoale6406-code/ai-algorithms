@@ -5,7 +5,7 @@ Ba tệp mã nguồn để học và viết Python trên giấy. Cài NumPy mộ
 | Nhóm | Tệp | Học từ đâu |
 |---|---|---|
 | Tìm kiếm | [search.py](search.py) | `path_to`, `bfs`, `best_first`, `dfs` |
-| Phân cụm | [kmeans.py](kmeans.py) | `kmeans`, `kmedians`, `elbow` |
+| Phân cụm | [kmeans.py](kmeans.py) | `dist`, `kmeans`. Đổi hai dòng ghi chú để thành K-Medians |
 | Mạng nơ-ron | [neural_network.py](neural_network.py) | `sigmoid`, `sigmoid_deriv`, `neuron_step` → lớp `NeuralNetwork` → GD |
 
 Mỗi hàm có đoạn mô tả để đọc trước khi luyện viết phần thân. Bài mẫu ở `examples/`, dữ liệu mẫu ở `data/`, kiểm thử ở `tests/`.
@@ -57,15 +57,14 @@ Muốn tính tay một vòng, gọi `forward(X)`, chép `model.A`, rồi `backwa
 
 ```python
 from search import bfs, astar
-from kmeans import kmeans, kmedians
+from kmeans import kmeans
 
 path, order = bfs(start, goal, neighbors)
 path, cost, order = astar(start, goal, edges, heuristic)
-labels, centers, history = kmeans(X, 3)
-labels, centers, history = kmedians(X, 3)
+labels, centers, history = kmeans(X, 3, centers)
 ```
 
-`goal(u)` trả True khi gặp đích, `neighbors(u)` trả danh sách các trạng thái kế. Với UCS, Greedy và A*, `edges(u)` trả danh sách (trạng thái kế, chi phí). Trong K-Means, `initial` dùng tâm đề cho, `trace=True` in các vòng, `history` ghi chi phí sau mỗi lần cập nhật.
+`goal(u)` trả True khi gặp đích, `neighbors(u)` trả danh sách các trạng thái kế. Với UCS, Greedy và A*, `edges(u)` trả danh sách (trạng thái kế, chi phí). Trong K-Means, `centers` chứa đúng k tâm đề cho, `history` ghi chi phí sau mỗi lần cập nhật. Để thành K-Medians, đổi bình phương hiệu sang trị tuyệt đối trong `dist` và `np.mean` sang `np.median` trong `kmeans`.
 
 ## Dữ liệu và bài thi
 
@@ -85,7 +84,7 @@ python -m examples.search.maze
 python -m examples.search.water_jugs
 python -m examples.search.sliding_puzzle
 python -m examples.search.matrix_rotation
-python -m examples.kmeans.countries --k 2 --metric manhattan
+python -m examples.kmeans.countries --k 2
 python -m examples.neural_network.one_step
 python -m examples.neural_network.gradient_descent
 python -m examples.neural_network.train_test Training.txt Testing.txt

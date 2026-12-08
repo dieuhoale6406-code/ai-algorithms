@@ -47,35 +47,40 @@ Trong bài 5, các hàm `read` và `run` thuộc file ví dụ. Các hàm `inspe
 
 **Mốc tự kiểm tra.** Gấp tài liệu, viết lại lớp mạng có hai lớp ẩn. Tự giải một vòng mạng nhỏ. Với x=2, y=1, w=b=0, lr=0.1 và E=(o-y)², phải ra o=0.5, delta=-0.25, w_mới=0.05, b_mới=0.025.
 
-## Ưu tiên 2 — K-Means, K-Medians và Elbow, 30% thời gian
+## Ưu tiên 2 — Một khung K-Means/K-Medians, 30% thời gian
 
-Mã thuật toán ở [kmeans.py](kmeans.py). Bài áp dụng ở [examples/kmeans/](examples/kmeans/).
+Mã thuật toán ở [kmeans.py](kmeans.py) chỉ có **dist → kmeans**. Bài áp dụng ở [examples/kmeans/](examples/kmeans/).
 
-| Bước | Hàm cần học trong kmeans.py | Bài làm ngay sau đó | Cần tự làm được |
+| Bước | Cần học trong kmeans.py | Bài làm ngay sau đó | Cần tự làm được |
 |---|---|---|---|
-| **6** | `squared_distance`, `kmeans`, `manhattan`, `kmedians` | [points.py](examples/kmeans/points.py) | Tính tay ít nhất hai vòng trên các điểm đề cho. Ghi nhãn, tâm, chi phí. Giải thích bình phương Euclid dùng mean, Manhattan dùng median. |
-| **7** | `elbow`, dòng tính `history` trong `kmeans`, ôn lại bước khởi tạo `initial_centers` | [countries.py](examples/kmeans/countries.py) | Chọn cột số, chạy nhiều k, đọc tổng chi phí và giải thích điểm khuỷu tay. Đổi Euclid sang Manhattan và so kết quả. |
+| **6** | `dist`, `kmeans(X, k, centers, max_iter=100)` | [points.py](examples/kmeans/points.py) | Tính tay hai vòng, ghi nhãn, tâm và chi phí. Truyền đúng k tâm ban đầu. |
+| **7** | Đổi hai dòng sang K-Medians, đọc tổng chi phí trong `history` | [countries.py](examples/kmeans/countries.py) | Chạy K-Means, sau đó sửa đúng hai dòng và chạy lại để so với K-Medians. Hiểu mean tối ưu L2 bình phương, median tối ưu L1. |
 
 ```shell
 python -m examples.kmeans.points
 python -m examples.kmeans.countries --k 2
-python -m examples.kmeans.countries --k 2 --metric manhattan
 ```
 
-### Ý phải thuộc
+### Hai dòng cần đổi khi đề hỏi K-Medians
 
-- **Học một khung cho hai thuật toán.** `kmedians` gọi lại vòng lặp `kmeans`. Chỉ đổi `distance=squared_distance` thành `distance=manhattan` và `center=np.mean` thành `center=np.median`.
-- Khi viết giấy theo hình mẫu, hàm khoảng cách đổi từ `np.sum((a-b)**2, axis=-1)` sang `np.sum(np.abs(a-b), axis=-1)`. Dòng cập nhật tâm đổi từ `np.mean(group, axis=0)` sang `np.median(group, axis=0)`. Toàn bộ cách gán nhãn và kiểm tra dừng dùng chung.
-- Gán điểm vào tâm gần nhất → lấy trung bình/trung vị trong cụm → gán lại → dừng khi nhãn ổn định.
-- Nếu có tâm đề cho thì truyền `initial`. Cụm rỗng giữ tâm cũ. Khi hòa khoảng cách, source chọn tâm có chỉ số nhỏ nhất.
-- Trong source, mỗi hàng của `costs` là một tâm, mỗi cột là một điểm. Vì vậy `np.argmin(costs, axis=0)` chọn tâm của từng điểm.
-- WCSS/SSE của K-Means là tổng bình phương khoảng cách đến tâm được gán. Dòng `history.append(...)` lưu tổng đó sau mỗi lần cập nhật.
-- Mean tối ưu tổng sai số bình phương. Median tối ưu tổng sai số tuyệt đối. Phần giải thích nằm trong [NHAN_DANG_BAI.md](NHAN_DANG_BAI.md).
-- Elbow khảo sát chi phí theo k để chọn vùng mức giảm bắt đầu chậm lại.
+| Vị trí | K-Means | K-Medians |
+|---|---|---|
+| Dòng return trong `dist` | `np.sum((a - b) ** 2, axis=-1)` | `np.sum(np.abs(a - b), axis=-1)` |
+| Cập nhật tâm trong `kmeans` | `np.mean(group, axis=0)` | `np.median(group, axis=0)` |
 
-`initial_centers` chọn tâm ban đầu, `numeric_matrix` kiểm tra bảng dữ liệu. Hai hàm hỗ trợ này nằm cuối `kmeans.py`. Khi đề cho sẵn tâm, tập trung luyện vòng lặp `kmeans`.
+Học nguyên vòng lặp theo ảnh mẫu. Gán nhãn ban đầu → cập nhật tâm → gán lại → ghi chi phí → dừng khi nhãn không đổi. Cụm rỗng giữ tâm cũ, hòa khoảng cách thì lấy tâm đầu tiên.
 
-**Mốc tự kiểm tra.** Với ba điểm 0,0,9 và một cụm, K-Means cho tâm 3, SSE=54. K-Medians cho tâm 0, tổng L1=9. Sau đó tự chia bốn điểm hai chiều thành hai cụm, dùng tâm ban đầu đã chọn và tính hai vòng.
+`X` và `centers` phải là bảng số hữu hạn có cùng số cột, có đúng k tâm và k>=1. Ví dụ nhận dữ liệu hợp lệ theo đề, `max_iter` là số vòng cho phép. `centers` được sao chép trước khi cập nhật.
+
+`history` là SSE khi dùng K-Means, tổng L1 khi đã đổi sang K-Medians. Muốn ôn Elbow theo cẩm nang, chạy cùng dữ liệu với k=1,2,3,... rồi ghi chi phí cuối vào bảng, tìm vùng mức giảm chậm lại. Chọn tâm ban đầu tương ứng với từng k. Bài Countries lấy k dòng đầu làm tâm ban đầu.
+
+```shell
+python -m examples.kmeans.countries --k 1
+python -m examples.kmeans.countries --k 2
+python -m examples.kmeans.countries --k 3
+```
+
+**Mốc tự kiểm tra.** Với ba điểm 0,0,9 và tâm đầu [[0]], K-Means cho tâm 3 và SSE=54. Đổi hai dòng sang K-Medians thì tâm bằng 0, chi phí L1=9.
 
 ## Ưu tiên 3 — BFS, A*, Greedy và mê cung, 25% thời gian
 
@@ -128,10 +133,10 @@ Chọn thuật toán bằng `solve_maze(..., algorithm=bfs)`, `algorithm=dfs`, `
 | Tệp | Thứ tự đọc từ trên xuống |
 |---|---|
 | [neural_network.py](neural_network.py) | sigmoid → sigmoid_deriv → linear → neuron_step → softmax → cross_entropy → NeuralNetwork → minimize_1d → minimize → derivative → gradient → fit_scaler → transform |
-| [kmeans.py](kmeans.py) | squared_distance → kmeans → manhattan → kmedians → elbow |
+| [kmeans.py](kmeans.py) | dist → kmeans (đổi hai dòng để thành K-Medians) |
 | [search.py](search.py) | path_to → bfs → best_first → ucs → greedy → astar → dfs |
 
-DFS được giữ để so với BFS trong bài mê cung. Các hàm train_binary và binary_loss ở cuối nhóm mạng phục vụ luyện neuron nhị phân trong xor.py. Hàm kiểm tra/chuyển dữ liệu và chọn tâm ban đầu nằm cuối tệp tương ứng, dùng khi cần chạy chương trình trên dữ liệu thật.
+DFS được giữ để so với BFS trong bài mê cung. Các hàm train_binary và binary_loss ở cuối nhóm mạng phục vụ luyện neuron nhị phân trong xor.py. Hàm kiểm tra/chuyển dữ liệu dùng cho mạng nằm cuối neural_network.py. Trong kmeans.py, chỉ học dist và vòng kmeans như ảnh mẫu.
 
 ## Tự luyện trước khi thi
 
