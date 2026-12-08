@@ -9,10 +9,11 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from examples.data_tools import fit_scaler, inspect, read_xy, transform
-from examples.neural_network.gradient_descent import derivative, minimize_1d
+from examples.neural_network.gradient_descent import derivative
 from neural_network import (
     NeuralNetwork,
     cross_entropy,
+    gradient_descent,
     sigmoid,
     sigmoid_deriv,
 )
@@ -132,7 +133,11 @@ class LearningTests(unittest.TestCase):
         So vị trí cuối với nghiệm đã biết là log(4) chia 3.
         """
         self.assertAlmostEqual(derivative(f, 0), df(0))
-        self.assertAlmostEqual(minimize_1d(df, 0, rate=0.005), log(4) / 3)
+        self.assertAlmostEqual(float(gradient_descent(df, 0, lr=0.005)), log(4) / 3)
+        start = np.array([0., 0.])
+        answer = gradient_descent(lambda p: 2*(p-np.array([2., -1.])), start)
+        np.testing.assert_allclose(answer, [2, -1])
+        np.testing.assert_array_equal(start, [0, 0])
 
     def test_data(self):
         """Kiểm tra ba bước đọc và xử lý dữ liệu của ví dụ học máy.

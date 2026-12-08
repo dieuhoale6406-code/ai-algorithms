@@ -2,6 +2,8 @@ from math import exp, log
 
 import numpy as np
 
+from neural_network import gradient_descent
+
 
 def derivative(f, x, h=1e-5):
     """Xấp xỉ đạo hàm của hàm một biến tại x bằng sai phân trung tâm.
@@ -35,38 +37,6 @@ def gradient(f, point, h=1e-5):
     return result
 
 
-def minimize(grad, point, rate=0.05, steps=1000, tol=1e-8):
-    """Tìm điểm gần dừng của hàm nhiều biến bằng Gradient Descent.
-
-    grad nhận một điểm và trả một thành phần đạo hàm cho mỗi tọa độ.
-    Bắt đầu từ bản sao của point, kiểm tra kích thước và tính hữu hạn của gradient.
-    Dừng nếu chuẩn Euclid của gradient không vượt tol hoặc đã đủ steps.
-    Mỗi bước trừ rate nhân gradient rồi trả điểm cuối cùng.
-    """
-    point = np.asarray(list(point), dtype=float)
-    if rate <= 0 or steps < 0 or tol < 0 or not point.size:
-        raise ValueError("Kiểm tra điểm đầu, rate, steps và tol")
-    for _ in range(steps):
-        slope = np.array(list(grad(point.tolist())), dtype=float)
-        if slope.shape != point.shape or not np.isfinite(slope).all():
-            raise ValueError("Gradient sai kích thước hoặc không hữu hạn")
-        if np.linalg.norm(slope) <= tol:
-            break
-        point -= rate * slope
-    return point.tolist()
-
-
-def minimize_1d(df, x, **options):
-    """Áp dụng Gradient Descent cho bài toán chỉ có một biến.
-
-    df nhận một số x và trả đạo hàm tại số đó.
-    Bọc điểm đầu và độ dốc vào các vectơ một phần tử.
-    Chuyển các tùy chọn rate, steps và tol cho minimize.
-    Lấy tọa độ duy nhất của điểm cuối rồi trả dưới dạng số.
-    """
-    return minimize(lambda p: [df(p[0])], [x], **options)[0]
-
-
 def f(x):
     """Tính hàm mục tiêu của bài đạo hàm hàm mũ.
     Đặt u = exp(2x) - 4exp(-x).
@@ -87,5 +57,5 @@ def df(x):
 
 if __name__ == "__main__":
     print("Derivative:", df(0), "Finite difference:", derivative(f, 0))
-    print("GD:", minimize_1d(df, 0, rate=.005), "Exact:", log(4)/3)
-    print("Two variables:", minimize(lambda p: [2*(p[0]-2), 2*(p[1]+1)], [0,0]))
+    print("GD:", gradient_descent(df, 0, lr=.005), "Exact:", log(4)/3)
+    print("Two variables:", gradient_descent(lambda p: [2*(p[0]-2), 2*(p[1]+1)], [0,0]))

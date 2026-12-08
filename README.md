@@ -6,7 +6,7 @@ Ba tệp mã nguồn để học và viết Python trên giấy. Cài NumPy mộ
 |---|---|---|
 | Tìm kiếm | [search.py](search.py) | `path_to`, `bfs`, `best_first`, `dfs` |
 | Phân cụm | [kmeans.py](kmeans.py) | `dist`, `kmeans`. Đổi hai dòng ghi chú để thành K-Medians |
-| Mạng nơ-ron | [neural_network.py](neural_network.py) | `sigmoid`, `sigmoid_deriv`, `softmax`, `cross_entropy` → lớp `NeuralNetwork` |
+| Mạng nơ-ron | [neural_network.py](neural_network.py) | `sigmoid`, `sigmoid_deriv`, `softmax`, `cross_entropy` → lớp `NeuralNetwork` → `gradient_descent` |
 
 Mỗi hàm có đoạn mô tả để đọc trước khi luyện viết phần thân. Bài mẫu ở `examples/`, dữ liệu mẫu ở `data/`, kiểm thử ở `tests/`.
 
@@ -56,6 +56,15 @@ accuracy = sum(a == b for a, b in zip(y_test, predicted)) / len(y_test)
 Với trọng số `W` dạng (số vào, số ra), forward dùng `A @ W + b`, gradient dùng `A.T @ delta`, truyền lỗi về dùng `delta @ W.T`. Tính delta lớp trước bằng trọng số cũ rồi mới cập nhật.
 
 Muốn tính tay một vòng, gọi `forward(X)`, chép `model.A`, rồi `backward(Y)` với Y là one-hot. Loss là `cross_entropy(Y, p)` từ xác suất p. Các hàm loss dùng 1e-9 để tránh log(0), nên giá trị với xác suất cực nhỏ là xấp xỉ. Nếu đề cho lớp ẩn ReLU, thay sigmoid bằng `np.maximum(0, z)` và đạo hàm bằng `(a > 0)`.
+
+Để tìm cực tiểu của một hàm riêng, dùng `gradient_descent(df, x, lr, steps)` trong `neural_network.py`. Ví dụ với f(x)=(x-3)², đạo hàm là 2(x-3).
+
+```python
+from neural_network import gradient_descent
+x = gradient_descent(lambda x: 2*(x-3), x=0, lr=0.1)
+```
+
+Trong mạng, hai dòng `W -= lr*dW` và `b -= lr*db` ở `backward` chính là bước Gradient Descent cho trọng số và bias.
 
 ## Tìm kiếm và phân cụm
 

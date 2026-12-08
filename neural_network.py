@@ -114,3 +114,16 @@ class NeuralNetwork:
         Đổi chỉ số về nhãn chữ trong file ví dụ khi cần.
         """
         return np.argmax(self.forward(X), axis=1)
+
+
+def gradient_descent(df, x, lr=0.05, steps=1000):
+    """Tìm cực tiểu bằng cách đi ngược chiều đạo hàm.
+    df là đạo hàm của f, x là điểm bắt đầu.
+    Với nhiều biến, df trả vectơ gradient.
+    Mỗi vòng cập nhật x = x - lr*df(x).
+    Trả điểm sau steps vòng, dùng lr dương phù hợp với bài.
+    """
+    x = np.array(x, dtype=float)
+    for _ in range(steps):
+        x -= lr * np.asarray(df(x))
+    return x
