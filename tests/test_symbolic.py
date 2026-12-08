@@ -1,7 +1,7 @@
 import unittest
 from importlib.util import find_spec
 
-from neural_network.calculus.symbolic import differentiate
+from neural_network import differentiate
 
 
 @unittest.skipUnless(find_spec("sympy"), "SymPy là phần cài thêm")

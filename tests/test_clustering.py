@@ -4,9 +4,7 @@ from statistics import mean
 
 import numpy as np
 
-from kmeans.algorithms.evaluate import elbow, purity
-from kmeans.algorithms.kmeans import kmeans, partition
-from kmeans.algorithms.kmedians import kmedians
+from kmeans import elbow, kmeans, kmedians, partition, purity
 
 
 class ClusterTests(unittest.TestCase):

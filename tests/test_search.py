@@ -2,15 +2,35 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from search.algorithms.bfs_dfs import bfs, depth_limited, dfs, iterative_deepening
-from search.algorithms.cost_search import astar, ucs
-from search.algorithms.hill_climbing import hill_climb
-from search.algorithms.minimax import minimax
-from search.examples.game_tree import moves, value
-from search.examples.matrix_rotation import rotations, score, solve
-from search.examples.maze import castle, visit_all
-from search.examples.sliding_puzzle import solve as puzzle
-from search.examples.water_jugs import solve as jugs
+from search import (
+    astar,
+    bfs,
+    castle,
+    depth_limited,
+    dfs,
+    hill_climb,
+    iterative_deepening,
+    minimax,
+    rotations,
+    score,
+    ucs,
+    visit_all,
+)
+from search import (
+    game_moves as moves,
+)
+from search import (
+    game_value as value,
+)
+from search import (
+    solve_jugs as jugs,
+)
+from search import (
+    solve_puzzle as puzzle,
+)
+from search import (
+    solve_rotation as solve,
+)
 
 
 class SearchTests(unittest.TestCase):
@@ -72,7 +92,7 @@ class SearchTests(unittest.TestCase):
         """
         with TemporaryDirectory() as folder:
             out = Path(folder) / "out.csv"
-            path = castle(Path(__file__).parents[1] / "examples/castle.csv", out)
+            path = castle(Path(__file__).parents[1] / "data/castle.csv", out)
             self.assertEqual(len(path), 3)
             self.assertEqual(out.read_text().splitlines(), ["3", "3,3", "3,4", "3,5"])
             inp = Path(folder) / "wall.csv"
