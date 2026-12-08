@@ -25,17 +25,20 @@ def solve(capacities, target):
         Chỉ sinh trạng thái có thay đổi, giữ nguyên tuple gáo ban đầu.
         """
         cups, tank = state
+        choices = []
         for i, amount in enumerate(cups):
             for level, total in ((capacities[i], tank), (0, tank), (0, tank + amount)):
                 if total <= target and (level != amount or total != tank):
-                    yield (cups[:i] + (level,) + cups[i + 1 :], total), 1
+                    new_cups = cups[:i] + (level,) + cups[i + 1 :]
+                    choices.append(((new_cups, total), 1))
             for j, other in enumerate(cups):
                 poured = min(amount, capacities[j] - other)
                 if i != j and poured:
                     row = list(cups)
                     row[i] -= poured
                     row[j] += poured
-                    yield (tuple(row), tank), 1
+                    choices.append(((tuple(row), tank), 1))
+        return choices
 
     return astar(
         ((0,) * len(capacities), 0),

@@ -1,6 +1,5 @@
-"""Gán điểm vào tâm gần nhất rồi cập nhật từng tâm."""
+"""K-Means và bước cập nhật tâm dùng chung với K-Medians."""
 
-from functools import partial
 from random import Random
 
 import numpy as np
@@ -9,12 +8,11 @@ from data_tools import numeric_matrix
 
 
 def squared_distance(a, b):
-    """Tính bình phương khoảng cách Euclid giữa hai điểm.
-
-    a và b là hai vectơ số có cùng số chiều.
-    Trừ hai vectơ rồi bình phương các độ lệch theo tọa độ.
-    Cộng trên trục cuối để cũng có thể tính cả bảng điểm với một tâm.
-    Ví dụ, độ lệch (3, 4) cho chi phí 25 trong hàm mục tiêu K-Means.
+    """Tính khoảng cách Euclid bình phương.
+    Hai điểm phải có cùng số đặc trưng.
+    a cũng có thể là bảng gồm nhiều điểm.
+    Bình phương hiệu rồi cộng theo trục đặc trưng.
+    Trả một chi phí cho mỗi điểm.
     """
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     if a.shape[-1] != b.shape[-1]:
@@ -22,69 +20,49 @@ def squared_distance(a, b):
     return np.sum((a - b) ** 2, axis=-1)
 
 
-def partition(
-    X,
-    k,
-    distance,
-    center,
-    *,
-    initial=None,
-    seed=0,
-    max_iter=100,
-    trace=False,
-    vectorized=False,
-):
-    """Lặp hai bước gán cụm và cập nhật tâm trên bảng số X.
-
-    Chọn k tâm từ dữ liệu theo seed hoặc dùng các tâm trong initial.
-    Với nhãn hiện tại, áp dụng center cho từng cột trong từng cụm.
-    Giữ tâm cũ cho cụm rỗng, rồi dùng distance để gán lại các điểm.
-    Ghi chi phí mỗi vòng và dừng khi nhãn ổn định hoặc hết max_iter.
-    Trả (nhãn, tâm, lịch sử chi phí). Bật trace để theo dõi từng vòng.
+def kmeans(X, k, *, initial=None, seed=0, max_iter=100, trace=False,
+           distance=squared_distance, center=np.mean):
+    """Gán điểm vào tâm gần nhất, rồi lấy trung bình từng cụm.
+    X chứa một điểm mỗi hàng, initial có thể chứa k tâm đề cho.
+    Cụm rỗng giữ tâm cũ. Hòa khoảng cách thì chọn tâm đầu tiên.
+    Dừng khi nhãn ổn định hoặc đã cập nhật tâm max_iter lần.
+    Trả nhãn cuối, tâm cuối và chi phí sau mỗi lần cập nhật.
     """
     X = numeric_matrix(X)
     points = list(dict.fromkeys(map(tuple, X)))
     if not 1 <= k <= len(points) or max_iter < 1:
         raise ValueError("Cần 1 <= k <= số điểm phân biệt và max_iter >= 1")
-    if initial is None:
-        initial = Random(seed).sample(points, k)
-    centers = numeric_matrix(initial).copy()
-    if centers.shape != (k, X.shape[1]):
+    C = numeric_matrix(Random(seed).sample(points, k) if initial is None else initial).copy()
+    if C.shape != (k, X.shape[1]):
         raise ValueError("Tâm ban đầu phải có kích thước k × số đặc trưng")
 
-    if vectorized:
-        center_of = partial(center, axis=0)
-    else:  # Hàm tùy chọn có thể chỉ nhận một điểm hoặc một cột mỗi lần.
-        distance = np.vectorize(distance, signature="(d),(d)->()", otypes=[float])
-        center_of = partial(np.apply_along_axis, center, 0)
-
-    previous, history = None, []
-    for step in range(max_iter + 1):
-        costs = np.column_stack([distance(X, c) for c in centers])
-        labels = costs.argmin(axis=1)
-        if step:  # Vòng 0 chỉ gán nhãn cho tâm ban đầu.
-            cost = float(costs.min(axis=1).sum())
-            history.append(cost)
-            if trace:
-                print(
-                    f"Vòng {step} | tâm: {centers.tolist()} | nhãn: {labels.tolist()} | J: {cost}"
-                )
-            if np.array_equal(labels, previous) or step == max_iter:
-                break
-        previous = labels
+    labels = np.column_stack([distance(X, c) for c in C]).argmin(axis=1)
+    history = []
+    for _ in range(max_iter):
         for j in range(k):
             group = X[labels == j]
             if len(group):
-                centers[j] = center_of(group)
-    return labels.tolist(), centers.tolist(), history
+                C[j] = center(group, axis=0)
+        costs = np.column_stack([distance(X, c) for c in C])
+        new = costs.argmin(axis=1)
+        history.append(float(costs.min(axis=1).sum()))
+        if trace:
+            print(f"Vòng {len(history)} | tâm: {C.tolist()} | nhãn: {new.tolist()} | J: {history[-1]}")
+        if np.array_equal(new, labels):
+            break
+        labels = new
+    return labels.tolist(), C.tolist(), history
 
 
-def kmeans(X, k, **options):
-    """Phân cụm bằng K-Means với hàm mục tiêu tổng bình phương Euclid.
-
-    X là bảng số, k là số cụm muốn tìm.
-    Gán điểm theo bình phương khoảng cách tới tâm.
-    Cập nhật tâm bằng trung bình cộng từng chiều của các điểm trong cụm.
-    Chuyển tùy chọn khởi tạo và dừng cho partition, trả nhãn, tâm và chi phí.
+def partition(X, k, distance, center, *, vectorized=False, **options):
+    """Dùng vòng lặp K-Means với cặp hàm khoảng cách và cập nhật do người gọi chọn.
+    Với vectorized=True, distance nhận toàn bảng X và một tâm.
+    center khi đó tính theo cột bằng axis=0.
+    Với hàm đo hai điểm, áp dụng lần lượt hàm đó cho mỗi hàng.
+    Các tùy chọn và ba giá trị trả về giống kmeans.
     """
-    return partition(X, k, squared_distance, np.mean, vectorized=True, **options)
+    if vectorized:
+        return kmeans(X, k, distance=distance, center=center, **options)
+    metric = np.vectorize(distance, signature="(d),(d)->()", otypes=[float])
+    return kmeans(X, k, distance=metric,
+                  center=lambda group, axis: np.apply_along_axis(center, axis, group), **options)

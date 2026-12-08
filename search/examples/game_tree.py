@@ -35,10 +35,12 @@ def moves(board):
     Mỗi kết quả là (chỉ số ô, bàn sau nước đi) cho thuật toán Minimax.
     """
     mark = "X" if board.count("X") == board.count("O") else "O"
+    choices = []
     if not value(board):
         for i, square in enumerate(board):
             if square == ".":
-                yield i, board[:i] + mark + board[i + 1 :]
+                choices.append((i, board[:i] + mark + board[i + 1 :]))
+    return choices
 
 
 if __name__ == "__main__":

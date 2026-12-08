@@ -36,12 +36,14 @@ def solve(tiles):
         """
         hole = state.index(0)
         r, c = divmod(hole, n)
+        moves = []
         for y, x in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
             if 0 <= y < n and 0 <= x < n:
                 other = y * n + x
                 result = list(state)
                 result[hole], result[other] = result[other], result[hole]
-                yield tuple(result), 1
+                moves.append((tuple(result), 1))
+        return moves
 
     def heuristic(state):
         """Ước lượng số lần trượt còn lại từ bảng hiện tại.

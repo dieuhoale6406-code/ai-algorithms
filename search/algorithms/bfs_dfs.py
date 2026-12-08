@@ -1,7 +1,5 @@
 """Trạng thái phải dùng được làm khóa dict. neighbors(s) trả các trạng thái kế."""
 
-from collections import deque
-
 
 def path_to(parent, state):
     """Khôi phục đường đi kết thúc tại state từ bảng cha.
@@ -21,24 +19,20 @@ def path_to(parent, state):
 def bfs(start, goal, neighbors):
     """Tìm đường có ít cạnh nhất bằng tìm kiếm theo chiều rộng.
 
-    queue chứa các trạng thái chờ xét theo thứ tự vào trước ra trước.
-    Đánh dấu trạng thái khi đưa vào hàng đợi và ghi lại cha của nó.
-    Kiểm tra goal khi lấy trạng thái ra, đồng thời ghi thứ tự duyệt.
+    queue là danh sách FIFO. Vòng for đi từ trái sang phải, kể cả các đỉnh vừa thêm.
+    Ghi cha ngay khi thêm đỉnh để mỗi trạng thái vào hàng đúng một lần.
+    Khi gặp đích ở vị trí i, queue[:i+1] là tất cả các đỉnh đã xét.
     Trả (đường đi, thứ tự duyệt), đường đi rỗng nếu không gặp đích.
     """
-    queue = deque([start])
-    parent = {start: start}
-    order = []
-    while queue:
-        state = queue.popleft()
-        order.append(state)
-        if goal(state):
-            return path_to(parent, state), order
-        for nxt in neighbors(state):
-            if nxt not in parent:
-                parent[nxt] = state
-                queue.append(nxt)
-    return [], order
+    queue, parent = [start], {start: start}
+    for i, u in enumerate(queue):
+        if goal(u):
+            return path_to(parent, u), queue[:i + 1]
+        for v in neighbors(u):
+            if v not in parent:
+                parent[v] = u
+                queue.append(v)
+    return [], queue
 
 
 def dfs(start, goal, neighbors, *, limit=None):

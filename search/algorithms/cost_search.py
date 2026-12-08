@@ -1,76 +1,71 @@
-"""UCS, Greedy và A* dùng chung hàng đợi. neighbors(s) sinh (trạng thái, chi phí)."""
+"""Best-first cho đồ thị có chi phí cạnh không âm."""
 
 from heapq import heappop, heappush
-from itertools import count
 from math import inf, isfinite
 
 from search.algorithms.bfs_dfs import path_to
 
 
 def best_first(start, goal, neighbors, heuristic, mode="astar"):
-    """Tìm đường bằng hàng đợi ưu tiên với chế độ UCS, Greedy hoặc A*.
-
-    neighbors sinh từng cặp (trạng thái kế, chi phí cạnh không âm).
-    Lưu chi phí tốt nhất đã biết và cha tương ứng của mỗi trạng thái.
-    Khi có đường rẻ hơn, cập nhật cha và đưa trạng thái vào hàng đợi lại.
-    Bỏ các mục có chi phí đã lỗi thời trước khi kiểm tra đích.
-    Trả (đường đi, chi phí, thứ tự duyệt), với chi phí vô cực nếu hết đường.
+    """Lấy đỉnh có độ ưu tiên nhỏ nhất trong hàng đợi.
+    UCS ưu tiên g, Greedy ưu tiên h, A* ưu tiên g + h.
+    Khi có đường rẻ hơn, cập nhật chi phí và cha của đỉnh.
+    Nếu hòa ưu tiên, ticket cho đỉnh vào trước được xét trước.
+    Trả đường, chi phí và thứ tự duyệt. Hết đường thì chi phí bằng vô cực.
     """
-    ranks = {
-        "ucs": lambda g, s: g,
-        "greedy": lambda g, s: heuristic(s),
-        "astar": lambda g, s: g + heuristic(s),
-    }
-    if mode not in ranks:
+    if mode not in ("ucs", "greedy", "astar"):
         raise ValueError("Chọn ucs, greedy hoặc astar")
-    rank, ticket = ranks[mode], count()
-    queue = [(rank(0, start), next(ticket), 0, start)]
+    ticket = 0
+    queue = [(0, ticket, 0, start)]
     cost, parent, order = {start: 0}, {start: start}, []
     while queue:
-        _, _, g, state = heappop(queue)
-        if g != cost[state]:
+        _, _, g, u = heappop(queue)
+        if g != cost[u]:
             continue
-        order.append(state)
-        if goal(state):
-            return path_to(parent, state), g, order
-        for nxt, step in neighbors(state):
-            if not isfinite(step) or step < 0:
+        order.append(u)
+        if goal(u):
+            return path_to(parent, u), g, order
+        for v, w in neighbors(u):
+            if not isfinite(w) or w < 0:
                 raise ValueError("Chi phí cạnh phải hữu hạn và không âm")
-            new_g = g + step
-            if new_g < cost.get(nxt, inf):
-                cost[nxt], parent[nxt] = new_g, state
-                heappush(queue, (rank(new_g, nxt), next(ticket), new_g, nxt))
+            new = g + w
+            if new < cost.get(v, inf):
+                cost[v], parent[v] = new, u
+                priority = new
+                if mode == "greedy":
+                    priority = heuristic(v)
+                elif mode == "astar":
+                    priority = new + heuristic(v)
+                ticket += 1
+                heappush(queue, (priority, ticket, new, v))
     return [], inf, order
 
 
 def ucs(start, goal, neighbors):
-    """Tìm đường có tổng chi phí nhỏ nhất với chi phí cạnh không âm.
-
-    Trạng thái xuất phát có chi phí bằng 0.
-    neighbors cung cấp cả trạng thái kế lẫn chi phí của bước đi.
-    Dùng best_first ở chế độ chỉ ưu tiên chi phí tích lũy g.
-    Trả đường đi, tổng chi phí và thứ tự duyệt theo quy ước dùng chung.
+    """Tìm đường rẻ nhất bằng UCS.
+    g là tổng chi phí từ start.
+    Xét đỉnh có g nhỏ nhất.
+    Các cạnh phải có chi phí không âm.
+    Trả đường, chi phí và thứ tự duyệt.
     """
-    return best_first(start, goal, neighbors, lambda _: 0, "ucs")
+    return best_first(start, goal, neighbors, lambda u: 0, "ucs")
 
 
 def greedy(start, goal, neighbors, heuristic):
-    """Tìm đường bằng Greedy Best-First Search.
-
-    heuristic ước lượng mức gần đích của từng trạng thái.
-    Hàng đợi ưu tiên trạng thái có giá trị heuristic nhỏ hơn.
-    Chi phí cạnh vẫn được cộng để báo chi phí thực của đường tìm được.
-    Trả đường, chi phí và thứ tự duyệt; đường đầu tiên có thể chưa tối ưu.
+    """Greedy lấy trạng thái có h nhỏ nhất.
+    h ước lượng mức gần đích của mỗi trạng thái.
+    Thuật toán vẫn cộng chi phí g dọc đường đi.
+    Đường đến đích đầu tiên có thể chưa tối ưu.
+    Trả đường, chi phí và thứ tự duyệt.
     """
     return best_first(start, goal, neighbors, heuristic, "greedy")
 
 
 def astar(start, goal, neighbors, heuristic):
-    """Tìm đường bằng A* trên không gian trạng thái do người gọi cung cấp.
-
-    neighbors sinh trạng thái kế tiếp và chi phí thực của bước đi.
-    Xếp ưu tiên theo f = g + h, với h lấy từ heuristic.
-    Với chi phí không âm, h là cận dưới và bằng 0 ở đích, nghiệm tìm được tối ưu.
-    Trả đường từ start, chi phí của đường và thứ tự các trạng thái được xét.
+    """A* ưu tiên g + h.
+    g là chi phí đã đi, h ước lượng chi phí còn lại.
+    h là cận dưới và bằng 0 ở đích để bảo đảm tối ưu.
+    Dùng cùng vòng lặp và bảng cha của best_first.
+    Trả đường, chi phí và thứ tự duyệt.
     """
-    return best_first(start, goal, neighbors, heuristic)
+    return best_first(start, goal, neighbors, heuristic, "astar")

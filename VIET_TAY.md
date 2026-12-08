@@ -25,7 +25,7 @@ Mỗi dòng dưới đây trỏ đến tệp Python đang dùng để chạy bà
 
 | Thuật toán | Hàm trong mã nguồn | Bước quyết định |
 |---|---|---|
-| K-Means | [`kmeans` → `partition`](kmeans/algorithms/kmeans.py) | Mỗi cột của `costs` là chi phí tới một tâm. `costs.argmin(axis=1)` gán từng điểm. Tâm mới là `np.mean(group, axis=0)`. |
+| K-Means | [`kmeans`](kmeans/algorithms/kmeans.py) | Mỗi cột của `costs` là chi phí tới một tâm. `costs.argmin(axis=1)` gán từng điểm. Tâm mới là `np.mean(group, axis=0)`. |
 | K-Medians | [`kmedians`, `manhattan`](kmeans/algorithms/kmedians.py) | Dùng tổng trị tuyệt đối và `np.median(group, axis=0)` trong cùng vòng lặp. |
 | Elbow | [`elbow`](kmeans/algorithms/evaluate.py) | Mỗi k chạy nhiều lần, lấy chi phí cuối thấp nhất. Tìm vùng chi phí bắt đầu giảm chậm. |
 | Purity | [`purity`](kmeans/algorithms/evaluate.py) | Cộng số phần tử thuộc lớp đông nhất của mỗi cụm, chia tổng số mẫu. Cần có nhãn thật. |

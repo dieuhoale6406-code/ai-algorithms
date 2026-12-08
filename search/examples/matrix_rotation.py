@@ -33,6 +33,7 @@ def rotations(board):
     """
     n = len(board)
     cells = np.empty((n, n), dtype=object)
+    moves = []
     for i, row in enumerate(board):
         cells[i] = row
     for size in range(2, n + 1):
@@ -44,7 +45,9 @@ def rotations(board):
                     rows[i : i + size, j : j + size] = np.rot90(
                         block, -1 if clockwise else 1
                     )
-                    yield tuple(map(tuple, rows.tolist())), (i, j, size, clockwise)
+                    new_board = tuple(map(tuple, rows.tolist()))
+                    moves.append((new_board, (i, j, size, clockwise)))
+    return moves
 
 
 def solve(matrix):
@@ -67,7 +70,7 @@ def solve(matrix):
     path, _, order = astar(
         board,
         lambda s: score(s) == target,
-        lambda s: ((q, 1) for q, _ in rotations(s)),
+        lambda s: [(q, 1) for q, _ in rotations(s)],
         lambda s: ceil((target - score(s)) / (4 * n)),
     )
     if path:
@@ -76,7 +79,7 @@ def solve(matrix):
     # A* đã thăm mọi trạng thái đạt được. BFS chọn đường ngắn nhất tới điểm tốt nhất.
     best = max(map(score, order))
     path, _ = bfs(
-        board, lambda s: score(s) == best, lambda s: (q for q, _ in rotations(s))
+        board, lambda s: score(s) == best, lambda s: [q for q, _ in rotations(s)]
     )
     return path
 
@@ -86,4 +89,7 @@ if __name__ == "__main__":
     path = solve(board)
     print("Điểm:", score(path[-1]), "Số lần xoay:", len(path) - 1)
     for old, new in pairwise(path):
-        print(next(move for result, move in rotations(old) if result == new), new)
+        for result, move in rotations(old):
+            if result == new:
+                print(move, new)
+                break

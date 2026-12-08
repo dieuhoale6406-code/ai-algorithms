@@ -64,9 +64,7 @@ def neuron_step(x, y, weights, bias, rate, loss="squared"):
         raise ValueError("loss phải là squared hoặc bce")
     x = np.asarray(x)
     o = sigmoid(x @ weights + bias)
-    delta = o - y
-    if loss == "squared":
-        delta *= 2 * o * (1 - o)
+    delta = 2 * (o - y) * o * (1 - o) if loss == "squared" else o - y
     updated = weights - rate * delta * x
     if not isinstance(weights, np.ndarray):
         updated = updated.tolist()

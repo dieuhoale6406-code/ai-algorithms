@@ -1,6 +1,6 @@
 import numpy as np
 
-from kmeans.algorithms.kmeans import partition
+from kmeans.algorithms.kmeans import kmeans
 
 
 def manhattan(a, b):
@@ -14,7 +14,7 @@ def manhattan(a, b):
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     if a.shape[-1] != b.shape[-1]:
         raise ValueError("Hai điểm phải cùng số chiều")
-    return np.abs(a - b).sum(axis=-1)
+    return np.sum(np.abs(a - b), axis=-1)
 
 
 def kmedians(X, k, **options):
@@ -25,4 +25,4 @@ def kmedians(X, k, **options):
     Dùng trung vị của từng cột làm tọa độ tâm ở vòng kế tiếp.
     Trả nhãn, tâm và lịch sử tổng khoảng cách L1 qua các vòng.
     """
-    return partition(X, k, manhattan, np.median, vectorized=True, **options)
+    return kmeans(X, k, distance=manhattan, center=np.median, **options)

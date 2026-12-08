@@ -13,12 +13,14 @@ def around(grid, pos):
     pos là cặp (hàng, cột) theo chỉ số bắt đầu từ 0.
     Thử bốn hướng theo thứ tự lên, phải, xuống, trái.
     Loại ô ngoài biên và ô có giá trị bằng 0 trong grid.
-    Lần lượt sinh tọa độ còn lại để thuật toán xét làm bước kế tiếp.
+    Trả danh sách tọa độ còn lại theo đúng thứ tự bốn hướng.
     """
     r, c = pos
+    cells = []
     for i, j in ((r - 1, c), (r, c + 1), (r + 1, c), (r, c - 1)):
         if 0 <= i < len(grid) and 0 <= j < len(grid[0]) and grid[i][j]:
-            yield (i, j)
+            cells.append((i, j))
+    return cells
 
 
 def solve(grid, start, goals, algorithm=astar, metric="manhattan", walls=()):
@@ -54,9 +56,11 @@ def solve(grid, start, goals, algorithm=astar, metric="manhattan", walls=()):
         Bỏ qua bước đi khi cạnh giữa pos và ô kế nằm trong blocked.
         Mỗi bước còn lại sinh (tọa độ kế, 1) cho hàng đợi tìm kiếm.
         """
+        edges = []
         for q in around(grid, pos):
             if frozenset((pos, q)) not in blocked:
-                yield q, 1
+                edges.append((q, 1))
+        return edges
 
     return algorithm(start, goals.__contains__, neighbors, heuristic)
 
@@ -79,8 +83,7 @@ def visit_all(grid, start, goals):
         Sinh trạng thái mới kèm chi phí 1 cho bước di chuyển đó.
         """
         pos, remaining = state
-        for q in around(grid, pos):
-            yield (q, remaining - {q}), 1
+        return [((q, remaining - {q}), 1) for q in around(grid, pos)]
 
     def heuristic(state):
         """Ước lượng số bước còn cần để thăm hết các mục tiêu.
