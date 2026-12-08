@@ -62,7 +62,7 @@ X, names = select(rows, features=[1, 2], label=0)
 X_train, y_train = read_xy("Training.txt")
 ```
 
-- [Mục lục học thuộc theo ba nhóm](VIET_TAY.md)
+- [Ưu tiên ôn theo cẩm nang và vị trí từng hàm](VIET_TAY.md)
 - [Nhận dạng bài và chọn độ đo](NHAN_DANG_BAI.md)
 - [Các dạng đề đã khảo sát](DANG_DE.md)
 
