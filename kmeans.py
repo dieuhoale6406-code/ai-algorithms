@@ -1,8 +1,4 @@
-"""Các thuật toán phân cụm."""
-
-
-
-
+"""Học vòng lặp kmeans một lần. K-Medians đổi khoảng cách và mean thành median."""
 from random import Random
 
 import numpy as np
@@ -18,12 +14,14 @@ def squared_distance(a, b):
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     if a.shape[-1] != b.shape[-1]:
         raise ValueError("Hai điểm phải cùng số chiều")
-    return np.sum((a - b) ** 2, axis=-1)
+    return np.sum((a - b) ** 2, axis=-1)  # K-Medians: np.sum(np.abs(a-b), axis=-1)
 
 
 def kmeans(X, k, *, initial=None, seed=0, max_iter=100, trace=False,
            distance=squared_distance, center=np.mean):
-    """Gán điểm vào tâm gần nhất, rồi lấy trung bình từng cụm.
+    """Khung chung cho K-Means và K-Medians, chỉ học một vòng lặp.
+    K-Means dùng distance=squared_distance và center=np.mean.
+    K-Medians dùng distance=manhattan và center=np.median.
     X chứa một điểm mỗi hàng, initial có thể chứa k tâm đề cho.
     Cụm rỗng giữ tâm cũ. Hòa khoảng cách thì chọn tâm đầu tiên.
     Dừng khi nhãn ổn định hoặc đã cập nhật tâm max_iter lần.
@@ -33,21 +31,24 @@ def kmeans(X, k, *, initial=None, seed=0, max_iter=100, trace=False,
     C = initial_centers(X, k, initial, seed)
     if max_iter < 1:
         raise ValueError("max_iter phải >= 1")
+    # 1. Gán cụm theo tâm ban đầu.
     labels = np.argmin([distance(X, c) for c in C], axis=0)
     history = []
     for _ in range(max_iter):
+        # 2. Cập nhật tâm. K-Means dùng np.mean, K-Medians dùng np.median.
         for j in range(k):
             group = X[labels == j]
             if len(group):
                 C[j] = center(group, axis=0)
-        costs = np.array([distance(X, c) for c in C])  # Một hàng cho mỗi tâm.
-        old = labels
-        labels = np.argmin(costs, axis=0)
+        # 3. Gán lại, ghi chi phí và kiểm tra nhãn có đổi hay không.
+        costs = np.array([distance(X, c) for c in C])  # Dạng (k, số điểm).
+        new_labels = np.argmin(costs, axis=0)
         history.append(float(np.sum(np.min(costs, axis=0))))
         if trace:
-            print(f"Vòng {len(history)} | tâm: {C.tolist()} | nhãn: {labels.tolist()} | J: {history[-1]}")
-        if np.array_equal(labels, old):
+            print(f"Vòng {len(history)} | tâm: {C.tolist()} | nhãn: {new_labels.tolist()} | J: {history[-1]}")
+        if np.array_equal(new_labels, labels):
             break
+        labels = new_labels
     return labels.tolist(), C.tolist(), history
 
 
@@ -66,12 +67,11 @@ def manhattan(a, b):
 
 
 def kmedians(X, k, **options):
-    """Chia X thành k cụm để giảm tổng khoảng cách Manhattan.
-
-    Dùng mỗi hàng của X như một điểm trong không gian đặc trưng.
-    Gán điểm cho tâm có khoảng cách L1 nhỏ nhất.
-    Dùng trung vị của từng cột làm tọa độ tâm ở vòng kế tiếp.
-    Trả nhãn, tâm và lịch sử tổng khoảng cách L1 qua các vòng.
+    """K-Medians gọi lại đúng vòng lặp của kmeans.
+    Chỉ đổi distance sang manhattan và center sang np.median.
+    Khi viết giấy, chép khung kmeans và thay hai chỗ này.
+    initial, max_iter và các tùy chọn khác dùng như K-Means.
+    Trả nhãn, tâm và tổng chi phí L1 sau mỗi lần cập nhật.
     """
     return kmeans(X, k, distance=manhattan, center=np.median, **options)
 

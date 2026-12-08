@@ -64,6 +64,8 @@ python -m examples.kmeans.countries --k 2 --metric manhattan
 
 ### Ý phải thuộc
 
+- **Học một khung cho hai thuật toán.** `kmedians` gọi lại vòng lặp `kmeans`. Chỉ đổi `distance=squared_distance` thành `distance=manhattan` và `center=np.mean` thành `center=np.median`.
+- Khi viết giấy theo hình mẫu, hàm khoảng cách đổi từ `np.sum((a-b)**2, axis=-1)` sang `np.sum(np.abs(a-b), axis=-1)`. Dòng cập nhật tâm đổi từ `np.mean(group, axis=0)` sang `np.median(group, axis=0)`. Toàn bộ cách gán nhãn và kiểm tra dừng dùng chung.
 - Gán điểm vào tâm gần nhất → lấy trung bình/trung vị trong cụm → gán lại → dừng khi nhãn ổn định.
 - Nếu có tâm đề cho thì truyền `initial`. Cụm rỗng giữ tâm cũ. Khi hòa khoảng cách, source chọn tâm có chỉ số nhỏ nhất.
 - Trong source, mỗi hàng của `costs` là một tâm, mỗi cột là một điểm. Vì vậy `np.argmin(costs, axis=0)` chọn tâm của từng điểm.
