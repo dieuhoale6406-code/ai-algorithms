@@ -3,7 +3,7 @@ import csv
 from collections import Counter
 from math import isfinite
 
-from neural_network import numeric_rows
+import numpy as np
 
 
 def read_csv(path, header=False):
@@ -83,3 +83,59 @@ def inspect(rows):
             kinds[kind] += 1
         report.append((dict(kinds), len(col) - len(values), len(set(values))))
     return report
+
+
+
+def numeric_matrix(rows):
+    """Đưa các mẫu về ma trận float có dạng (số mẫu, số đặc trưng).
+
+    Mỗi dòng phải có cùng số phần tử và ít nhất một cột.
+    Chấp nhận mảng NumPy, bảng số và bộ sinh các dòng.
+    Kiểm tra NaN và vô cực trước khi đưa dữ liệu vào thuật toán.
+    Trả ma trận hai chiều; các hàm học chỉ đọc ma trận đầu vào.
+    """
+    if not isinstance(rows, np.ndarray):
+        rows = [list(row) for row in rows]
+    X = np.asarray(rows, dtype=float)
+    if X.ndim != 2 or not X.size or not np.isfinite(X).all():
+        raise ValueError("Cần bảng số hai chiều, khác rỗng và hữu hạn")
+    return X
+
+
+def numeric_rows(rows):
+    """Chuyển bảng đặc trưng sang các hàng số thực.
+
+    Mỗi hàng tương ứng với một mẫu, mỗi cột là một đặc trưng.
+    Lấy số cột của mẫu đầu làm kích thước cho cả bảng.
+    Báo lỗi nếu bảng rỗng, hàng lệch chiều hoặc có NaN hay vô cực.
+    Trả về danh sách mới để các thuật toán có thể lặp lại nhiều lần.
+    """
+    return numeric_matrix(rows).tolist()
+
+
+def fit_scaler(X):
+    """Tính các tham số chuẩn hóa từ tập huấn luyện.
+
+    Gom các giá trị của cùng một đặc trưng theo cột.
+    Tính trung bình và độ lệch chuẩn tổng thể của từng cột.
+    Với cột hằng, dùng mẫu số 1 để tránh chia cho 0.
+    Trả hai danh sách (means, scales) để dùng lại cho tập kiểm thử.
+    """
+    X = numeric_matrix(X)
+    scales = X.std(axis=0)
+    return X.mean(axis=0).tolist(), np.where(scales == 0, 1.0, scales).tolist()
+
+
+def transform(X, scaler):
+    """Chuẩn hóa bảng X bằng bộ tham số đã tính trên train.
+
+    Mỗi mẫu phải có đủ cột tương ứng với means và scales.
+    Ở cột j, lấy giá trị trừ trung bình rồi chia cho độ lệch chuẩn.
+    Dùng cùng thứ tự đặc trưng như lúc gọi fit_scaler.
+    Trả về bảng số mới có cùng số hàng và cột với X.
+    """
+    X = numeric_matrix(X)
+    means, scales = map(np.asarray, scaler)
+    if means.shape != (X.shape[1],) or scales.shape != means.shape:
+        raise ValueError("Số cột phải khớp với bộ chuẩn hóa")
+    return ((X - means) / scales).tolist()

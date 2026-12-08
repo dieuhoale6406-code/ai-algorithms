@@ -1,3 +1,6 @@
+import contextlib
+import io
+import runpy
 import unittest
 from math import exp, log
 from pathlib import Path
@@ -5,19 +8,13 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from examples.data_tools import inspect, read_xy
+from examples.data_tools import fit_scaler, inspect, read_xy, transform
+from examples.neural_network.gradient_descent import derivative, minimize_1d
 from neural_network import (
     NeuralNetwork,
-    binary_loss,
     cross_entropy,
-    derivative,
-    fit_scaler,
-    gradient,
-    minimize_1d,
-    neuron_step,
     sigmoid,
     sigmoid_deriv,
-    transform,
 )
 
 
@@ -48,15 +45,14 @@ class LearningTests(unittest.TestCase):
         Xấp xỉ đạo hàm loss theo w và b tại điểm có cả hai bằng 0.
         Đối chiếu với hai giá trị giải tích -0.5 và -0.25.
         Kiểm tra riêng tham số mới với loss bình phương và cross-entropy.
-        Thử xác suất gần 0 hoặc 1 để kiểm tra giới hạn tránh log(0).
+        Chạy đúng bài mẫu board để kiểm tra các số in ra và tham số cuối.
         """
-        grad = gradient(lambda p: (sigmoid(2 * p[0] + p[1]) - 1) ** 2, [0, 0])
-        self.assertAlmostEqual(grad[0], -0.5)
-        self.assertAlmostEqual(grad[1], -0.25)
-        self.assertEqual(neuron_step([2], 1, [0], 0, 0.1), ([0.05], 0.025))
-        self.assertEqual(neuron_step([2], 1, [0], 0, 0.1, "bce"), ([0.1], 0.05))
-        self.assertAlmostEqual(binary_loss(-100, 1), -log(1e-9))
-        self.assertGreater(binary_loss(50, 1), 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            board = runpy.run_module("examples.neural_network.board", run_name="__main__")
+        self.assertEqual(board["o"], 0.5)
+        self.assertEqual(board["delta"], -0.25)
+        self.assertEqual((board["w"], board["b"]), (0.05, 0.025))
+        self.assertAlmostEqual(derivative(lambda w: (sigmoid(2*w)-1)**2, 0), -0.5)
 
     def test_batch_backprop(self):
         """Đối chiếu gradient của batch với trung bình gradient từng mẫu.
@@ -116,17 +112,16 @@ class LearningTests(unittest.TestCase):
         """Kiểm tra dự đoán của hai cấu hình mạng.
 
         Mạng có lớp ẩn phải học được bốn trường hợp trong bảng chân trị XOR.
-        Mạng tuyến tính phải nhận đúng ba nhãn chữ trên tập mẫu.
+        Mạng tuyến tính phải nhận đúng ba chỉ số lớp trên tập mẫu.
         Thử thêm mạng softmax tuyến tính học toàn bộ mẫu trong một batch.
         Đối chiếu nhãn theo đúng thứ tự đầu vào sau khi huấn luyện.
         """
         X = [[0, 0], [0, 1], [1, 0], [1, 1]]
-        model = NeuralNetwork([2, 4, 2], lr=1, seed=1).fit(X, [0, 1, 1, 0], epochs=10000)
-        self.assertEqual(model.predict(X), [0, 1, 1, 0])
+        model = NeuralNetwork([2, 4, 2], lr=1, seed=1).fit(X, np.eye(2)[[0, 1, 1, 0]], epochs=10000)
+        np.testing.assert_array_equal(model.predict(X), [0, 1, 1, 0])
         X = np.array([[0, 0], [5, 5], [-5, 5]])
-        labels = ["a", "b", "c"]
-        model = NeuralNetwork([2, 3]).fit(X, labels)
-        self.assertEqual(model.predict(X), labels)
+        model = NeuralNetwork([2, 3]).fit(X, np.eye(3))
+        np.testing.assert_array_equal(model.predict(X), [0, 1, 2])
 
     def test_descent(self):
         """Kiểm tra đạo hàm và nghiệm của ví dụ hàm mũ.

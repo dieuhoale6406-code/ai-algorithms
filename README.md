@@ -6,7 +6,7 @@ Ba tệp mã nguồn để học và viết Python trên giấy. Cài NumPy mộ
 |---|---|---|
 | Tìm kiếm | [search.py](search.py) | `path_to`, `bfs`, `best_first`, `dfs` |
 | Phân cụm | [kmeans.py](kmeans.py) | `dist`, `kmeans`. Đổi hai dòng ghi chú để thành K-Medians |
-| Mạng nơ-ron | [neural_network.py](neural_network.py) | `sigmoid`, `sigmoid_deriv`, `neuron_step` → lớp `NeuralNetwork` → GD |
+| Mạng nơ-ron | [neural_network.py](neural_network.py) | `sigmoid`, `sigmoid_deriv`, `softmax`, `cross_entropy` → lớp `NeuralNetwork` |
 
 Mỗi hàm có đoạn mô tả để đọc trước khi luyện viết phần thân. Bài mẫu ở `examples/`, dữ liệu mẫu ở `data/`, kiểm thử ở `tests/`.
 
@@ -35,17 +35,21 @@ python -m unittest discover -v
 
 ## Mạng nơ-ron theo cẩm nang
 
-Mạng dùng sigmoid ở lớp ẩn, softmax và cross-entropy ở đầu ra. Mỗi epoch cập nhật toàn bộ tập train. Đổi số lớp bằng danh sách kích thước. `fit` nhận nhãn gốc, tự đổi sang one-hot.
+Mạng dùng sigmoid ở lớp ẩn, softmax và cross-entropy ở đầu ra. Mỗi epoch cập nhật toàn bộ tập train. Đổi số lớp bằng danh sách kích thước. Giống khung trong HTML, `fit(X,Y)` nhận nhãn one-hot, `predict(X)` trả chỉ số lớp.
 
 ```python
-from neural_network import NeuralNetwork, fit_scaler, transform
+import numpy as np
+from neural_network import NeuralNetwork
+from examples.data_tools import fit_scaler, transform
 
 scaler = fit_scaler(X_train)
 X = transform(X_train, scaler)
 test = transform(X_test, scaler)
-model = NeuralNetwork([len(X[0]), 8, 6, len(set(y_train))], lr=0.1)
-model.fit(X, y_train, epochs=1000)
-predicted = model.predict(test)
+classes = list(dict.fromkeys(y_train))
+Y = np.eye(len(classes))[[classes.index(label) for label in y_train]]
+model = NeuralNetwork([len(X[0]), 8, 6, len(classes)], lr=0.1)
+model.fit(X, Y, epochs=1000)
+predicted = [classes[i] for i in model.predict(test)]
 accuracy = sum(a == b for a, b in zip(y_test, predicted)) / len(y_test)
 ```
 
@@ -96,4 +100,4 @@ python -m examples.neural_network.train_test Training.txt Testing.txt
 
 Lý thuyết chính dựa trên bài giảng của thầy Phạm Minh Tuấn. Phần mạng sigmoid và cách viết code ngắn tham khảo cẩm nang `OnThiCuoiKy_TTNT.html` của bạn. Phân cụm đối chiếu thêm slide lớp và đề cũ. [Bài giảng](https://thuvienso.net/document/view/bai-giang-mon-tri-tue-nhan-tao-pham-minh-tuan-726284)
 
-Phiên bản ba tệp đổi cách gọi mạng thành `NeuralNetwork`, dùng trọng số (số vào, số ra), lớp ẩn sigmoid và huấn luyện toàn batch. Khi học bài yêu cầu thư viện chuẩn, tham khảo [bản Python thuần](https://github.com/dieuhoale6406-code/ai-algorithms/tree/4469992).
+Phiên bản ba tệp đổi cách gọi mạng thành `NeuralNetwork.fit(X,Y)` với Y one-hot, dùng trọng số (số vào, số ra), lớp ẩn sigmoid và huấn luyện toàn batch. Khi học bài yêu cầu thư viện chuẩn, tham khảo [bản Python thuần](https://github.com/dieuhoale6406-code/ai-algorithms/tree/4469992).

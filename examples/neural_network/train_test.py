@@ -1,13 +1,10 @@
 import argparse
 from pathlib import Path
 
-from examples.data_tools import read_csv, read_xy
-from neural_network import (
-    NeuralNetwork,
-    fit_scaler,
-    numeric_rows,
-    transform,
-)
+import numpy as np
+
+from examples.data_tools import fit_scaler, numeric_rows, read_csv, read_xy, transform
+from neural_network import NeuralNetwork
 
 
 def read(path, labeled, header=False):
@@ -35,8 +32,11 @@ def run(train, test, header=False):
     new, truth = read(test, False, header)
     scaler = fit_scaler(X)
     X, new = transform(X, scaler), transform(new, scaler)
-    net = NeuralNetwork([len(X[0]),8,len(set(y))], lr=.5).fit(X, y, epochs=1500)
-    fitted, guesses = net.predict(X), net.predict(new)
+    classes = list(dict.fromkeys(y))
+    Y = np.eye(len(classes))[[classes.index(label) for label in y]]
+    net = NeuralNetwork([len(X[0]),8,len(classes)], lr=.5).fit(X, Y, epochs=1500)
+    fitted = [classes[i] for i in net.predict(X)]
+    guesses = [classes[i] for i in net.predict(new)]
     print("Train accuracy:", sum(a==b for a,b in zip(y,fitted))/len(y))
     if truth is not None:
         print("Test accuracy:", sum(a==b for a,b in zip(truth,guesses))/len(truth))

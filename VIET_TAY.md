@@ -8,13 +8,13 @@ Làm từ bước 1 đến bước 9 trước. Mỗi bước cần đọc hàm, 
 
 Mã thuật toán ở [neural_network.py](neural_network.py). Bài áp dụng ở [examples/neural_network/](examples/neural_network/).
 
-| Bước | Hàm cần học trong neural_network.py | Bài làm ngay sau đó | Cần tự làm được |
+| Bước | Hàm cần học / vị trí | Bài làm ngay sau đó | Cần tự làm được |
 |---|---|---|---|
-| **1** | `linear`, `sigmoid`, `sigmoid_deriv`, `neuron_step` | [board.py](examples/neural_network/board.py) | Tính output, loss, delta, gradient theo w/b và một bước cập nhật giống ảnh bảng. |
+| **1** | `sigmoid`, `sigmoid_deriv` trong source; công thức cập nhật viết trực tiếp trong bài mẫu | [board.py](examples/neural_network/board.py) | Tính output, loss, delta, gradient theo w/b và một bước cập nhật giống ảnh bảng. |
 | **2** | `softmax`, `cross_entropy`, `NeuralNetwork.__init__`, `NeuralNetwork.forward`, `NeuralNetwork.backward` | [one_step.py](examples/neural_network/one_step.py) | Tính một vòng của mạng nhiều lớp. Ghi kích thước W, A, delta và dW. Tính delta bằng W cũ trước khi sửa W. |
-| **3** | `NeuralNetwork.fit`, `NeuralNetwork.predict`, `train_binary` | [xor.py](examples/neural_network/xor.py) | Viết lại cả lớp mạng. Giải thích neuron đơn học AND, còn XOR cần lớp ẩn. |
-| **4** | `minimize_1d`, `minimize`, `derivative`, `gradient` | [gradient_descent.py](examples/neural_network/gradient_descent.py) | Tự khai triển đạo hàm hàm mũ rồi viết bước x -= rate*df(x). Sai phân dùng để kiểm tra đạo hàm đã tính. |
-| **5** | `fit_scaler`, `transform`, ôn lại `NeuralNetwork.fit`, `NeuralNetwork.predict` | [train_test.py](examples/neural_network/train_test.py) | Nhìn dữ liệu để xác định d đặc trưng và C lớp. Tạo mạng [d,8,C] hoặc [d,8,6,C]. Tính chuẩn hóa trên train, dùng lại cho test và tính accuracy nếu có nhãn. |
+| **3** | `NeuralNetwork.fit`, `NeuralNetwork.predict` | [xor.py](examples/neural_network/xor.py) | Viết lại cả lớp mạng. So mạng không có lớp ẩn trên AND với mạng có lớp ẩn trên XOR. |
+| **4** | `df`, `minimize_1d`, `minimize`, `derivative`, `gradient` trong file ví dụ | [gradient_descent.py](examples/neural_network/gradient_descent.py) | Tự khai triển đạo hàm hàm mũ rồi viết bước x -= rate*df(x). Sai phân dùng để kiểm tra đạo hàm đã tính. |
+| **5** | `NeuralNetwork.fit`, `NeuralNetwork.predict` trong source; `fit_scaler`, `transform` trong examples/data_tools.py | [train_test.py](examples/neural_network/train_test.py) | Nhìn dữ liệu để xác định d đặc trưng và C lớp. Tạo mạng [d,8,C] hoặc [d,8,6,C]. Tính chuẩn hóa trên train, dùng lại cho test và tính accuracy nếu có nhãn. |
 
 Chạy lần lượt các bài 1–5.
 
@@ -41,7 +41,7 @@ python -m examples.neural_network.train_test "../Final exam/2026/Đề 1/NeuralN
 - Cập nhật `W -= lr*dW`, `b -= lr*db`.
 - ReLU là `np.maximum(0,z)`, đạo hàm bằng 1 khi z>0 và bằng 0 khi z<=0. Cẩm nang yêu cầu ôn thêm biến thể này. Mạng hiện tại dùng sigmoid ở lớp ẩn.
 
-Mạng trong source dùng softmax đầu ra. `fit(X,y)` nhận nhãn gốc và tự tạo one-hot. `backward(Y)` nhận Y đã one-hot. Nếu đề bắt một đầu ra sigmoid, cần đổi cả đầu ra, nhãn thành một cột 0/1 và dự đoán bằng ngưỡng 0.5. Neuron đơn `train_binary` hiện có sigmoid cho nhãn 0/1, dùng `binary_loss` để đọc công thức BCE.
+Mạng trong source dùng softmax đầu ra. Cả `fit(X,Y)` và `backward(Y)` nhận Y one-hot. Ví dụ `Y = np.eye(3)[[0,2,1]]` cho ba mẫu thuộc lớp 0,2,1. `predict(X)` trả chỉ số lớp, đổi lại nhãn chữ trong file ví dụ. Nếu đề bắt một đầu ra sigmoid, đổi softmax thành sigmoid, nhãn thành một cột 0/1 và dự đoán bằng ngưỡng 0.5.
 
 Trong bài 5, các hàm `read` và `run` thuộc file ví dụ. Các hàm `inspect`, `read_csv`, `select`, `read_xy` nằm ở [examples/data_tools.py](examples/data_tools.py). Đọc để biết cách chọn dữ liệu khi đề đổi file.
 
@@ -132,11 +132,11 @@ Chọn thuật toán bằng `solve_maze(..., algorithm=bfs)`, `algorithm=dfs`, `
 
 | Tệp | Thứ tự đọc từ trên xuống |
 |---|---|
-| [neural_network.py](neural_network.py) | sigmoid → sigmoid_deriv → linear → neuron_step → softmax → cross_entropy → NeuralNetwork → minimize_1d → minimize → derivative → gradient → fit_scaler → transform |
+| [neural_network.py](neural_network.py) | sigmoid → sigmoid_deriv → softmax → cross_entropy → NeuralNetwork (__init__, forward, backward, fit, predict) |
 | [kmeans.py](kmeans.py) | dist → kmeans (đổi hai dòng để thành K-Medians) |
 | [search.py](search.py) | path_to → bfs → best_first → ucs → greedy → astar → dfs |
 
-DFS được giữ để so với BFS trong bài mê cung. Các hàm train_binary và binary_loss ở cuối nhóm mạng phục vụ luyện neuron nhị phân trong xor.py. Hàm kiểm tra/chuyển dữ liệu dùng cho mạng nằm cuối neural_network.py. Trong kmeans.py, chỉ học dist và vòng kmeans như ảnh mẫu.
+DFS được giữ để so với BFS trong bài mê cung. Phần chuẩn hóa và đọc dữ liệu nằm trong examples/data_tools.py. Phần đạo hàm và GD nằm trong examples/neural_network/gradient_descent.py. Trong kmeans.py, chỉ học dist và vòng kmeans như ảnh mẫu.
 
 ## Tự luyện trước khi thi
 
