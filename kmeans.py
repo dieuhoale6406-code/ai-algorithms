@@ -1,4 +1,4 @@
-"""Phân cụm. Chạy thử bằng python kmeans.py."""
+"""Các thuật toán phân cụm."""
 
 
 from collections import Counter, defaultdict
@@ -183,10 +183,3 @@ def enumerate_splits(points):
                 cost += float(((X - X.mean(axis=0)) ** 2).sum())
             splits.append((cost, groups))
     return splits
-
-
-if __name__ == "__main__":
-    X = [[0,1], [0,3], [5,0], [5,2]]
-    for algorithm in (kmeans, kmedians):
-        print(algorithm.__name__, algorithm(X, 2, initial=[X[0],X[2]]))
-    print("Elbow:", elbow(X, [1,2,3]))

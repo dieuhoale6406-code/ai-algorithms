@@ -13,7 +13,7 @@ Dành khoảng **45% thời gian cho mạng nơ-ron và đạo hàm, 30% cho ph�
 | 3 | Thuộc lớp mạng theo thứ tự khởi tạo → forward → backward → fit → predict. Tính tay một vòng mạng 2→2→1, rồi luyện viết mạng có hai lớp ẩn. | `NeuralNetwork` ở đầu [neural_network.py](neural_network.py) |
 | 4 | Ba phép nhân A@W, A.T@delta, delta@W.T. Tính delta bằng W cũ trước khi cập nhật. Chia số mẫu đúng một lần khi tính gradient trung bình. | `NeuralNetwork.forward`, `NeuralNetwork.backward` |
 | 5 | Ôn quy tắc dây chuyền, đạo hàm hàm mũ và vòng x -= rate*df(x). Sau đó biết dùng sai phân để tự kiểm tra đạo hàm. | `minimize_1d`, `minimize`, `derivative`, `gradient` trong [neural_network.py](neural_network.py) |
-| 6 | Nhìn dữ liệu để chọn số đầu vào và số lớp. Tính chuẩn hóa trên train rồi dùng lại cho test. | `inspect`, `read_xy`, `fit_scaler`, `transform` trong [neural_network.py](neural_network.py) |
+| 6 | Nhìn dữ liệu để chọn số đầu vào và số lớp. Tính chuẩn hóa trên train rồi dùng lại cho test. | `inspect`, `read_xy` trong [examples/data_tools.py](examples/data_tools.py), `fit_scaler`, `transform` trong [neural_network.py](neural_network.py) |
 
 Cẩm nang còn yêu cầu ReLU. Công thức cần thuộc là `np.maximum(0, z)`, đạo hàm lấy 1 khi z>0 và 0 khi z<=0. Mạng hiện tại dùng sigmoid ở lớp ẩn. Khi đề yêu cầu ReLU, sửa hàm kích hoạt trong forward và đạo hàm trong backward.
 
@@ -37,7 +37,7 @@ Mạng hiện tại dùng softmax đầu ra và `fit` nhận nhãn gốc để �
 |---|---|---|
 | 1 | BFS và truy vết parent. Phân biệt thứ tự duyệt, đường đi, số bước và số ô. | `bfs`, `path_to` trong [search.py](search.py) |
 | 2 | Một khung ưu tiên chung. UCS dùng g, Greedy dùng h, A* dùng g+h. Chỉ sửa chi phí và cha khi có đường rẻ hơn. | `best_first`, `ucs`, `greedy`, `astar` trong [search.py](search.py) |
-| 3 | Sinh bốn hướng, kiểm tra biên và quy ước tường/đường. Viết Manhattan đến một đích hoặc cận dưới số bước ra rìa. | `around`, `solve_maze`, `castle` trong [search.py](search.py) |
+| 3 | Sinh bốn hướng, kiểm tra biên và quy ước tường/đường. Viết Manhattan đến một đích hoặc cận dưới số bước ra rìa. | `around`, `solve_maze`, `castle` trong [examples/search/maze.py](examples/search/maze.py) |
 | 4 | Chạy tay BFS, Greedy, A* trên cùng lưới, làm đúng thứ tự hướng và phá hòa đề cho. Giải thích h<=h* vì bỏ tường chỉ có thể giảm số bước cần đi. | `best_first` dùng ticket để phá hòa theo thứ tự đưa vào hàng đợi. |
 
 **Mốc đạt.** Tự viết BFS và best_first, truy vết được đường. Một đường có 5 ô thì có 4 bước. Với A*, heuristic phải là cận dưới và bằng 0 ở đích, chi phí cạnh không âm.
@@ -62,7 +62,7 @@ Cuối cùng làm ít nhất **hai đề tự luyện trong HTML, mỗi đề 70
 | Leo đồi | `hill_climb` | Chọn hàng xóm có điểm tăng cao nhất |
 | Minimax, Alpha–Beta | `minimax` | MAX lấy lớn nhất, MIN lấy nhỏ nhất, cắt khi alpha >= beta |
 
-Phần bài mẫu cùng tệp có `solve_maze`, `castle`, `visit_all`, `solve_jugs`, `solve_puzzle`, `solve_rotation`, `game_value` và `game_moves`. Các hàm sinh hàng xóm đều trả danh sách.
+Các bài mẫu nằm trong [examples/search/](examples/search/). Mê cung và lâu đài ở `maze.py`, gáo nước ở `water_jugs.py`, bảng trượt ở `sliding_puzzle.py`, xoay ma trận ở `matrix_rotation.py`, trò chơi ở `game_tree.py`. Các hàm sinh hàng xóm đều trả danh sách.
 
 `path` là đường tới đích. `order` là thứ tự duyệt. Số cạnh của đường là `len(path)-1`. BFS tìm ít cạnh nhất. UCS cần chi phí không âm. A* còn cần heuristic là cận dưới và bằng 0 tại đích. [Mở source](search.py)
 
@@ -91,4 +91,4 @@ Vòng chính chỉ là gán cụm, cập nhật tâm, gán lại và kiểm tra 
 | Sai phân và GD | `derivative`, `gradient`, `minimize`, `minimize_1d` | (f(x+h)-f(x-h))/(2h), cập nhật x -= rate*gradient |
 | Đạo hàm công thức | `differentiate` | Công cụ SymPy để đối chiếu khi ôn trên máy |
 
-Ở MLP, W có dạng (số vào, số ra). Nhớ ba tích ma trận `A @ W`, `A.T @ delta`, `delta @ W.T`. Mỗi mẫu là một hàng, nhãn Y là one-hot. Đọc thêm các hàm chuẩn hóa và đọc dữ liệu cuối tệp khi đề cho dữ liệu mới. [Mở source](neural_network.py)
+Ở MLP, W có dạng (số vào, số ra). Nhớ ba tích ma trận `A @ W`, `A.T @ delta`, `delta @ W.T`. Mỗi mẫu là một hàng, nhãn Y là one-hot. [Mở source thuật toán](neural_network.py). Bài đọc dữ liệu và phân loại ở [examples/neural_network/train_test.py](examples/neural_network/train_test.py).

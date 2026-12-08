@@ -8,12 +8,28 @@ Ba tệp mã nguồn để học và viết Python trên giấy. Cài NumPy mộ
 | Phân cụm | [kmeans.py](kmeans.py) | `kmeans`, `kmedians`, `elbow` |
 | Mạng nơ-ron | [neural_network.py](neural_network.py) | Lớp `NeuralNetwork` ở đầu tệp, `sigmoid`, `sigmoid_deriv`, `softmax` |
 
-Mỗi hàm có đoạn mô tả để đọc trước khi luyện viết phần thân. Các hàm xử lý trạng thái, dữ liệu và bài mẫu nằm phía dưới thuật toán trong cùng tệp. Dữ liệu mẫu ở `data/`, kiểm thử ở `tests/`.
+Mỗi hàm có đoạn mô tả để đọc trước khi luyện viết phần thân. Bài mẫu ở `examples/`, dữ liệu mẫu ở `data/`, kiểm thử ở `tests/`.
+
+```text
+ai-algorithms/
+├── search.py
+├── kmeans.py
+├── neural_network.py
+├── examples/
+│   ├── search/          # Đồ thị, mê cung, gáo nước, bảng trượt, xoay ma trận, trò chơi
+│   ├── kmeans/          # Điểm nhỏ và Countries.csv
+│   ├── neural_network/  # Neuron trên bảng, XOR, một bước backprop, GD, train/test
+│   └── data_tools.py    # Đọc và khảo sát dữ liệu cho các bài mẫu
+├── data/
+└── tests/
+```
 
 ```shell
-python search.py
-python kmeans.py
-python neural_network.py
+python -m examples.search.graph
+python -m examples.kmeans.points
+python -m examples.neural_network.xor
+python -m examples.neural_network.board
+python -m examples.neural_network.train_test
 python -m unittest discover -v
 ```
 
@@ -53,13 +69,27 @@ labels, centers, history = kmedians(X, 3)
 
 ## Dữ liệu và bài thi
 
-CSV có thể đọc bằng `read_csv`, chọn cột bằng `select`. TXT theo định dạng `X=[...]`, `Y=[...]` đọc bằng `read_xy`. Các hàm này nằm cuối `neural_network.py` và có thể dùng cho cả dữ liệu phân cụm. Dữ liệu phải có các đặc trưng số, cùng số cột và được xử lý ô trống trước khi học.
+CSV có thể đọc bằng `read_csv`, chọn cột bằng `select`. TXT theo định dạng `X=[...]`, `Y=[...]` đọc bằng `read_xy`. Các hàm này nằm trong [examples/data_tools.py](examples/data_tools.py) và dùng chung cho các bài mẫu. Dữ liệu phải có các đặc trưng số, cùng số cột và được xử lý ô trống trước khi học.
 
 ```python
-from neural_network import read_csv, select, read_xy
+from examples.data_tools import read_csv, select, read_xy
 rows = read_csv("data/countries.csv", header=True)
 X, names = select(rows, features=[1, 2], label=0)
 X_train, y_train = read_xy("Training.txt")
+```
+
+Các bài còn lại chạy cùng cách từ thư mục gốc.
+
+```shell
+python -m examples.search.maze
+python -m examples.search.water_jugs
+python -m examples.search.sliding_puzzle
+python -m examples.search.matrix_rotation
+python -m examples.search.game_tree
+python -m examples.kmeans.countries --k 2 --metric manhattan
+python -m examples.neural_network.one_step
+python -m examples.neural_network.gradient_descent
+python -m examples.neural_network.train_test Training.txt Testing.txt
 ```
 
 - [Ưu tiên ôn theo cẩm nang và vị trí từng hàm](VIET_TAY.md)

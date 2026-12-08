@@ -2,34 +2,22 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from examples.search.game_tree import game_moves as moves
+from examples.search.game_tree import game_value as value
+from examples.search.matrix_rotation import rotations, score
+from examples.search.matrix_rotation import solve_rotation as solve
+from examples.search.maze import castle, visit_all
+from examples.search.sliding_puzzle import solve_puzzle as puzzle
+from examples.search.water_jugs import solve_jugs as jugs
 from search import (
     astar,
     bfs,
-    castle,
     depth_limited,
     dfs,
     hill_climb,
     iterative_deepening,
     minimax,
-    rotations,
-    score,
     ucs,
-    visit_all,
-)
-from search import (
-    game_moves as moves,
-)
-from search import (
-    game_value as value,
-)
-from search import (
-    solve_jugs as jugs,
-)
-from search import (
-    solve_puzzle as puzzle,
-)
-from search import (
-    solve_rotation as solve,
 )
 
 

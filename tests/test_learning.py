@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
+from examples.data_tools import inspect, read_xy
 from neural_network import (
     NeuralNetwork,
     binary_loss,
@@ -12,12 +13,10 @@ from neural_network import (
     derivative,
     fit_scaler,
     gradient,
-    inspect,
     minimize_1d,
     neuron_step,
     one_vs_rest,
     predict_ovr,
-    read_xy,
     sigmoid,
     sigmoid_deriv,
     transform,
