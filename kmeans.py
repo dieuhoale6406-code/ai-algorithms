@@ -1,28 +1,11 @@
 """Các thuật toán phân cụm."""
 
 
-from collections import Counter, defaultdict
-from collections.abc import Hashable
-from itertools import combinations
+
+
 from random import Random
 
 import numpy as np
-
-
-def numeric_matrix(rows):
-    """Đưa các mẫu về ma trận float có dạng (số mẫu, số đặc trưng).
-
-    Mỗi dòng phải có cùng số phần tử và ít nhất một cột.
-    Chấp nhận mảng NumPy, bảng số và bộ sinh các dòng.
-    Kiểm tra NaN và vô cực trước khi đưa dữ liệu vào thuật toán.
-    Trả ma trận hai chiều; các hàm học chỉ đọc ma trận đầu vào.
-    """
-    if not isinstance(rows, np.ndarray):
-        rows = [list(row) for row in rows]
-    X = np.asarray(rows, dtype=float)
-    if X.ndim != 2 or not X.size or not np.isfinite(X).all():
-        raise ValueError("Cần bảng số hai chiều, khác rỗng và hữu hạn")
-    return X
 
 
 def squared_distance(a, b):
@@ -66,38 +49,6 @@ def kmeans(X, k, *, initial=None, seed=0, max_iter=100, trace=False,
         if np.array_equal(labels, old):
             break
     return labels.tolist(), C.tolist(), history
-
-
-def initial_centers(X, k, initial, seed):
-    """Lấy k tâm ban đầu cho bảng số X.
-    Nếu đề cho tâm, dùng đúng thứ tự trong initial.
-    Nếu đề chỉ cho k, chọn ngẫu nhiên k điểm khác nhau.
-    Mỗi tâm phải có cùng số tọa độ với một dòng X.
-    Sao chép các tâm để có thể cập nhật trong vòng lặp.
-    """
-    points = list(dict.fromkeys(map(tuple, X)))
-    if not 1 <= k <= len(points):
-        raise ValueError("k phải từ 1 đến số điểm phân biệt")
-    if initial is None:
-        initial = Random(seed).sample(points, k)
-    C = numeric_matrix(initial)
-    if C.shape != (k, X.shape[1]):
-        raise ValueError("Tâm ban đầu phải có kích thước k × số đặc trưng")
-    return C.copy()
-
-
-def partition(X, k, distance, center, *, vectorized=False, **options):
-    """Dùng vòng lặp K-Means với cặp hàm khoảng cách và cập nhật do người gọi chọn.
-    Với vectorized=True, distance nhận toàn bảng X và một tâm.
-    center khi đó tính theo cột bằng axis=0.
-    Với hàm đo hai điểm, áp dụng lần lượt hàm đó cho mỗi hàng.
-    Các tùy chọn và ba giá trị trả về giống kmeans.
-    """
-    if vectorized:
-        return kmeans(X, k, distance=distance, center=center, **options)
-    return kmeans(X, k, **options,
-                  distance=lambda rows, c: [distance(x, c) for x in rows],
-                  center=lambda group, axis: [center(col) for col in group.T])
 
 
 def manhattan(a, b):
@@ -145,41 +96,35 @@ def elbow(X, k_values, runs=5, algorithm=kmeans):
     return table
 
 
-def purity(labels, truth):
-    """Đo mức độ thuần nhất của cụm bằng các nhãn thật.
-
-    Ghép từng mã cụm với nhãn thật của cùng một mẫu.
-    Trong mỗi cụm, đếm số mẫu thuộc lớp xuất hiện nhiều nhất.
-    Cộng các số đếm này và chia cho tổng số mẫu để được purity.
-    Việc đổi tên cụm giữ nguyên kết quả, nhiều cụm có thể cùng đại diện một lớp.
+def initial_centers(X, k, initial, seed):
+    """Lấy k tâm ban đầu cho bảng số X.
+    Nếu đề cho tâm, dùng đúng thứ tự trong initial.
+    Nếu đề chỉ cho k, chọn ngẫu nhiên k điểm khác nhau.
+    Mỗi tâm phải có cùng số tọa độ với một dòng X.
+    Sao chép các tâm để có thể cập nhật trong vòng lặp.
     """
-    groups: dict[Hashable, Counter[Hashable]] = defaultdict(Counter)
-    for cluster, actual in zip(labels, truth, strict=True):
-        groups[cluster][actual] += 1
-    if not groups:
-        raise ValueError("Cần ít nhất một nhãn")
-    return sum(max(group.values()) for group in groups.values()) / len(labels)
+    points = list(dict.fromkeys(map(tuple, X)))
+    if not 1 <= k <= len(points):
+        raise ValueError("k phải từ 1 đến số điểm phân biệt")
+    if initial is None:
+        initial = Random(seed).sample(points, k)
+    C = numeric_matrix(initial)
+    if C.shape != (k, X.shape[1]):
+        raise ValueError("Tâm ban đầu phải có kích thước k × số đặc trưng")
+    return C.copy()
 
 
-def enumerate_splits(points):
-    """Liệt kê các cách chia một tập điểm nhỏ thành hai nhóm không rỗng.
+def numeric_matrix(rows):
+    """Đưa các mẫu về ma trận float có dạng (số mẫu, số đặc trưng).
 
-    Giữ điểm đầu ở nhóm thứ nhất để hai nhóm đổi tên chỉ tính một lần.
-    Chọn các điểm đi cùng nó bằng cách duyệt các tổ hợp chỉ số.
-    Với mỗi cách chia, tính tâm trung bình và tổng bình phương khoảng cách.
-    Trả danh sách (chi phí, hai nhóm) để so với nghiệm K-Means.
+    Mỗi dòng phải có cùng số phần tử và ít nhất một cột.
+    Chấp nhận mảng NumPy, bảng số và bộ sinh các dòng.
+    Kiểm tra NaN và vô cực trước khi đưa dữ liệu vào thuật toán.
+    Trả ma trận hai chiều; các hàm học chỉ đọc ma trận đầu vào.
     """
-    splits = []
-    for size in range(len(points) - 1):
-        for rest in combinations(range(1, len(points)), size):
-            ids = {0, *rest}
-            groups = (
-                [p for i, p in enumerate(points) if i in ids],
-                [p for i, p in enumerate(points) if i not in ids],
-            )
-            cost = 0.0
-            for group in groups:
-                X = np.asarray(group, dtype=float)
-                cost += float(((X - X.mean(axis=0)) ** 2).sum())
-            splits.append((cost, groups))
-    return splits
+    if not isinstance(rows, np.ndarray):
+        rows = [list(row) for row in rows]
+    X = np.asarray(rows, dtype=float)
+    if X.ndim != 2 or not X.size or not np.isfinite(X).all():
+        raise ValueError("Cần bảng số hai chiều, khác rỗng và hữu hạn")
+    return X

@@ -2,8 +2,6 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from examples.search.game_tree import game_moves as moves
-from examples.search.game_tree import game_value as value
 from examples.search.matrix_rotation import rotations, score
 from examples.search.matrix_rotation import solve_rotation as solve
 from examples.search.maze import castle, solve_maze, visit_all
@@ -12,12 +10,8 @@ from examples.search.water_jugs import solve_jugs as jugs
 from search import (
     astar,
     bfs,
-    depth_limited,
     dfs,
     greedy,
-    hill_climb,
-    iterative_deepening,
-    minimax,
     ucs,
 )
 
@@ -47,20 +41,13 @@ class SearchTests(unittest.TestCase):
 
         Ấn định thứ tự cạnh để so đường đi theo chiều rộng và chiều sâu.
         BFS phải lấy đường ngắn hơn, DFS đi theo nhánh được duyệt trước.
-        Giới hạn một cạnh chưa đủ để tới đích nên DLS trả đường rỗng.
-        IDS tăng đến hai cạnh phải tìm lại được đường ngắn.
+        DFS phải dừng được khi đồ thị có chu trình.
+        Mỗi đỉnh chỉ xuất hiện một lần trong thứ tự duyệt DFS.
         """
         graph = {"S": ["A", "B"], "A": ["B"], "B": ["S", "G"], "G": []}
         args = ("S", lambda x: x == "G", graph.__getitem__)
         self.assertEqual(bfs(*args)[0], ["S", "B", "G"])
         self.assertEqual(dfs(*args)[0], ["S", "A", "B", "G"])
-        self.assertEqual(depth_limited(*args, 1)[0], [])
-        self.assertEqual(iterative_deepening(*args, 2)[0], ["S", "B", "G"])
-        # B hết độ sâu khi tới qua A, nhưng vẫn đi tiếp được khi tới từ S.
-        self.assertEqual(
-            depth_limited(*args, 2),
-            (["S", "B", "G"], ["S", "A", "B", "B", "G"]),
-        )
         self.assertEqual(dfs("S", lambda _: False, graph.__getitem__)[1], ["S", "A", "B", "G"])
 
     def test_astar_reopens_for_inconsistent_admissible_h(self):
@@ -136,18 +123,3 @@ class SearchTests(unittest.TestCase):
         self.assertEqual((len(path) - 1, score(path[-1])), (1, 8))
         diagonal = ((1, 2), (2, 1))
         self.assertEqual(solve(diagonal), [diagonal])
-
-    def test_games(self):
-        """Kiểm tra kết quả tìm kiếm đối kháng và leo đồi.
-
-        Với bàn Tic-Tac-Toe đã cho, X thắng ngay khi chọn ô số 2.
-        Đối chiếu cùng điểm và cùng nước đi khi bật hoặc tắt cắt tỉa.
-        Với leo đồi, thử hàm điểm có cực đại tại số nguyên 3.
-        Xuất phát ở 1 và xét hai hàng xóm phải cho đường đi 1, 2, 3.
-        """
-        for prune in [False, True]:
-            self.assertEqual(minimax("XX.OO....", moves, value, 5, prune=prune), (1, 2))
-        self.assertEqual(
-            hill_climb(1, lambda x: [x - 1, x + 1], lambda x: -((x - 3) ** 2)),
-            [1, 2, 3],
-        )

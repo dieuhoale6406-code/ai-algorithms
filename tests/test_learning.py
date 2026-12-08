@@ -15,8 +15,6 @@ from neural_network import (
     gradient,
     minimize_1d,
     neuron_step,
-    one_vs_rest,
-    predict_ovr,
     sigmoid,
     sigmoid_deriv,
     transform,
@@ -115,10 +113,10 @@ class LearningTests(unittest.TestCase):
         np.testing.assert_allclose(sigmoid_deriv(np.array([0., .5, 1.])), [0., .25, 0.])
 
     def test_classifiers(self):
-        """Kiểm tra dự đoán của ba cấu hình phân loại.
+        """Kiểm tra dự đoán của hai cấu hình mạng.
 
         Mạng có lớp ẩn phải học được bốn trường hợp trong bảng chân trị XOR.
-        Mô hình một-chọi-còn-lại phải nhận đúng ba nhãn chữ trên tập mẫu.
+        Mạng tuyến tính phải nhận đúng ba nhãn chữ trên tập mẫu.
         Thử thêm mạng softmax tuyến tính học toàn bộ mẫu trong một batch.
         Đối chiếu nhãn theo đúng thứ tự đầu vào sau khi huấn luyện.
         """
@@ -127,8 +125,6 @@ class LearningTests(unittest.TestCase):
         self.assertEqual(model.predict(X), [0, 1, 1, 0])
         X = np.array([[0, 0], [5, 5], [-5, 5]])
         labels = ["a", "b", "c"]
-        ovr = one_vs_rest(X, labels)
-        self.assertEqual([predict_ovr(x, ovr) for x in X], labels)
         model = NeuralNetwork([2, 3]).fit(X, labels)
         self.assertEqual(model.predict(X), labels)
 

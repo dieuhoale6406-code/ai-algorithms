@@ -1,6 +1,6 @@
 # Thứ tự ôn và bài luyện theo cẩm nang
 
-Căn cứ mục “Lộ trình ôn thi” và checklist trong `OnThiCuoiKy_TTNT.html`, dành **45% thời gian cho mạng nơ-ron và đạo hàm, 30% cho K-Means, 25% cho tìm kiếm**. Thứ tự bài cụ thể bên dưới là cách mình sắp xếp để đi từ tính một bước đến tự giải cả bài.
+Căn cứ mục “Lộ trình ôn thi” và checklist trong `OnThiCuoiKy_TTNT.html`, dành **45% thời gian cho mạng nơ-ron và đạo hàm, 30% cho K-Means, 25% cho tìm kiếm**. Thứ tự bài cụ thể bên dưới là cách mình sắp xếp để đi từ tính một bước đến tự giải cả bài. Source đã được thu gọn theo các phần này.
 
 Làm từ bước 1 đến bước 9 trước. Mỗi bước cần đọc hàm, tính một ví dụ trên giấy, tự viết lại rồi chạy bài mẫu để đối chiếu. Chạy các lệnh từ thư mục gốc `ai-algorithms/`.
 
@@ -12,7 +12,7 @@ Mã thuật toán ở [neural_network.py](neural_network.py). Bài áp dụng �
 |---|---|---|---|
 | **1** | `linear`, `sigmoid`, `sigmoid_deriv`, `neuron_step` | [board.py](examples/neural_network/board.py) | Tính output, loss, delta, gradient theo w/b và một bước cập nhật giống ảnh bảng. |
 | **2** | `softmax`, `cross_entropy`, `NeuralNetwork.__init__`, `NeuralNetwork.forward`, `NeuralNetwork.backward` | [one_step.py](examples/neural_network/one_step.py) | Tính một vòng của mạng nhiều lớp. Ghi kích thước W, A, delta và dW. Tính delta bằng W cũ trước khi sửa W. |
-| **3** | `NeuralNetwork.fit`, `NeuralNetwork.predict`, `train_binary` | [xor.py](examples/neural_network/xor.py) | Viết lại cả lớp mạng. Giải thích neuron đơn học AND, còn XOR cần lớp ẩn. Trong bài mẫu này có cả Perceptron/ADALINE để đọc thêm sau. |
+| **3** | `NeuralNetwork.fit`, `NeuralNetwork.predict`, `train_binary` | [xor.py](examples/neural_network/xor.py) | Viết lại cả lớp mạng. Giải thích neuron đơn học AND, còn XOR cần lớp ẩn. |
 | **4** | `minimize_1d`, `minimize`, `derivative`, `gradient` | [gradient_descent.py](examples/neural_network/gradient_descent.py) | Tự khai triển đạo hàm hàm mũ rồi viết bước x -= rate*df(x). Sai phân dùng để kiểm tra đạo hàm đã tính. |
 | **5** | `fit_scaler`, `transform`, ôn lại `NeuralNetwork.fit`, `NeuralNetwork.predict` | [train_test.py](examples/neural_network/train_test.py) | Nhìn dữ liệu để xác định d đặc trưng và C lớp. Tạo mạng [d,8,C] hoặc [d,8,6,C]. Tính chuẩn hóa trên train, dùng lại cho test và tính accuracy nếu có nhãn. |
 
@@ -71,7 +71,7 @@ python -m examples.kmeans.countries --k 2 --metric manhattan
 - Mean tối ưu tổng sai số bình phương. Median tối ưu tổng sai số tuyệt đối. Phần giải thích nằm trong [NHAN_DANG_BAI.md](NHAN_DANG_BAI.md).
 - Elbow khảo sát chi phí theo k để chọn vùng mức giảm bắt đầu chậm lại.
 
-Trong `points.py`, phần gọi `purity` và `enumerate_splits` là luyện thêm sau hai bước trên. `partition` là hàm cho phép truyền khoảng cách và cách tính tâm tùy chọn. `numeric_matrix` kiểm tra bảng dữ liệu. Khi đề yêu cầu viết K-Means, luyện vòng lặp `kmeans` trước.
+`initial_centers` chọn tâm ban đầu, `numeric_matrix` kiểm tra bảng dữ liệu. Hai hàm hỗ trợ này nằm cuối `kmeans.py`. Khi đề cho sẵn tâm, tập trung luyện vòng lặp `kmeans`.
 
 **Mốc tự kiểm tra.** Với ba điểm 0,0,9 và một cụm, K-Means cho tâm 3, SSE=54. K-Medians cho tâm 0, tổng L1=9. Sau đó tự chia bốn điểm hai chiều thành hai cụm, dùng tâm ban đầu đã chọn và tính hai vòng.
 
@@ -81,7 +81,7 @@ Mã thuật toán ở [search.py](search.py). Bài áp dụng ở [examples/sear
 
 | Bước | Hàm cần học trong search.py | Bài làm ngay sau đó | Cần tự làm được |
 |---|---|---|---|
-| **8** | `path_to`, `bfs`, `best_first`, `ucs`, `greedy`, `astar` | [graph.py](examples/search/graph.py) | Chạy tay thứ tự lấy đỉnh ra, truy vết đường và cộng chi phí. Trong bài này học BFS/UCS/Greedy/A* trước, DFS/DLS/IDDFS đọc thêm sau. |
+| **8** | `path_to`, `bfs`, `best_first`, `ucs`, `greedy`, `astar` | [graph.py](examples/search/graph.py) | Chạy tay thứ tự lấy đỉnh ra, truy vết đường và cộng chi phí. Sau BFS, so sánh thêm DFS rồi UCS/Greedy/A*. |
 | **9** | Ôn `bfs`, `path_to`, `best_first`, `astar`, `greedy` | [maze.py](examples/search/maze.py) | Tự viết sinh bốn hướng, kiểm tra biên, tường và heuristic. Tìm một đích, cửa ra bất kỳ ở rìa và chạy tay Greedy so với A*. |
 
 ```shell
@@ -120,19 +120,16 @@ Chọn thuật toán bằng `solve_maze(..., algorithm=bfs)`, `algorithm=dfs`, `
 | **10** | [matrix_rotation.py](examples/search/matrix_rotation.py), `python -m examples.search.matrix_rotation` | `astar`, `bfs`, `best_first` | Đọc score, rotations, solve_rotation. Chọn trạng thái, heuristic và phân biệt tối đa điểm với tối thiểu số bước. Cẩm nang có dạng xoay ma trận của đề 2026. |
 | **11** | [water_jugs.py](examples/search/water_jugs.py), `python -m examples.search.water_jugs` | `astar` | Biểu diễn lượng nước trong gáo và bể, liệt kê thao tác, giải thích cận dưới số bước. |
 | **12** | [sliding_puzzle.py](examples/search/sliding_puzzle.py), `python -m examples.search.sliding_puzzle` | `astar` | Đổi trạng thái sang bảng trượt, tính Manhattan từng quân và tìm ít lần trượt nhất. |
-| **13** | [game_tree.py](examples/search/game_tree.py), `python -m examples.search.game_tree` | `minimax` với prune=False rồi True | Luân phiên MAX/MIN, ghi alpha/beta và chỉ ra các nhánh cắt. |
 
-Các phần bổ sung trong ba tệp thuật toán có thể ôn như sau.
+## Thứ tự hàm trong ba tệp
 
-| Phần | Vị trí và bài liên quan |
+| Tệp | Thứ tự đọc từ trên xuống |
 |---|---|
-| DFS, DLS, IDDFS | `dfs`, `depth_limited`, `iterative_deepening` trong [search.py](search.py). Quay lại `examples/search/graph.py` và đọc ba kết quả này. |
-| Leo đồi | `hill_climb` trong [search.py](search.py). Tự thử từ x=1, hàng xóm x-1/x+1, điểm -(x-3)²; đường phải là [1,2,3]. |
-| Perceptron/ADALINE | `perceptron` trong [neural_network.py](neural_network.py). Quay lại `examples/neural_network/xor.py`, xem phần học AND. |
-| One-vs-Rest | `one_vs_rest`, `predict_ovr` trong [neural_network.py](neural_network.py). Chạy `python -m examples.neural_network.train_test --model ovr`. |
-| Purity và liệt kê hai cụm | `purity`, `enumerate_splits` trong [kmeans.py](kmeans.py). Quay lại phần kết quả bổ sung của `examples/kmeans/points.py`. |
-| Chia train/test | `split` trong [neural_network.py](neural_network.py), dùng khi đề cho một tập chung cần chia. |
-| Đạo hàm ký hiệu | `differentiate` trong [neural_network.py](neural_network.py). Công cụ SymPy để đối chiếu công thức khi ôn trên máy. |
+| [neural_network.py](neural_network.py) | sigmoid → sigmoid_deriv → linear → neuron_step → softmax → cross_entropy → NeuralNetwork → minimize_1d → minimize → derivative → gradient → fit_scaler → transform |
+| [kmeans.py](kmeans.py) | squared_distance → kmeans → manhattan → kmedians → elbow |
+| [search.py](search.py) | path_to → bfs → best_first → ucs → greedy → astar → dfs |
+
+DFS được giữ để so với BFS trong bài mê cung. Các hàm train_binary và binary_loss ở cuối nhóm mạng phục vụ luyện neuron nhị phân trong xor.py. Hàm kiểm tra/chuyển dữ liệu và chọn tâm ban đầu nằm cuối tệp tương ứng, dùng khi cần chạy chương trình trên dữ liệu thật.
 
 ## Tự luyện trước khi thi
 

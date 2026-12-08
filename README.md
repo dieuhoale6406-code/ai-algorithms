@@ -4,9 +4,9 @@ Ba tệp mã nguồn để học và viết Python trên giấy. Cài NumPy mộ
 
 | Nhóm | Tệp | Học từ đâu |
 |---|---|---|
-| Tìm kiếm | [search.py](search.py) | `bfs`, `dfs`, `best_first`, `minimax` |
+| Tìm kiếm | [search.py](search.py) | `path_to`, `bfs`, `best_first`, `dfs` |
 | Phân cụm | [kmeans.py](kmeans.py) | `kmeans`, `kmedians`, `elbow` |
-| Mạng nơ-ron | [neural_network.py](neural_network.py) | Lớp `NeuralNetwork` ở đầu tệp, `sigmoid`, `sigmoid_deriv`, `softmax` |
+| Mạng nơ-ron | [neural_network.py](neural_network.py) | `sigmoid`, `sigmoid_deriv`, `neuron_step` → lớp `NeuralNetwork` → GD |
 
 Mỗi hàm có đoạn mô tả để đọc trước khi luyện viết phần thân. Bài mẫu ở `examples/`, dữ liệu mẫu ở `data/`, kiểm thử ở `tests/`.
 
@@ -16,7 +16,7 @@ ai-algorithms/
 ├── kmeans.py
 ├── neural_network.py
 ├── examples/
-│   ├── search/          # Đồ thị, mê cung, gáo nước, bảng trượt, xoay ma trận, trò chơi
+│   ├── search/          # Đồ thị, mê cung, gáo nước, bảng trượt, xoay ma trận
 │   ├── kmeans/          # Điểm nhỏ và Countries.csv
 │   ├── neural_network/  # Neuron trên bảng, XOR, một bước backprop, GD, train/test
 │   └── data_tools.py    # Đọc và khảo sát dữ liệu cho các bài mẫu
@@ -85,7 +85,6 @@ python -m examples.search.maze
 python -m examples.search.water_jugs
 python -m examples.search.sliding_puzzle
 python -m examples.search.matrix_rotation
-python -m examples.search.game_tree
 python -m examples.kmeans.countries --k 2 --metric manhattan
 python -m examples.neural_network.one_step
 python -m examples.neural_network.gradient_descent
