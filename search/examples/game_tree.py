@@ -13,6 +13,13 @@ LINES = [
 
 
 def value(board):
+    """Chấm điểm bàn Tic-Tac-Toe theo góc nhìn người chơi X.
+
+    board lưu chín ô theo thứ tự hàng, dùng dấu chấm cho ô trống.
+    Duyệt các bộ ba chỉ số mô tả hàng, cột và đường chéo thắng.
+    Nếu có ba quân giống nhau, trả 1 khi X thắng hoặc -1 khi O thắng.
+    Trả 0 nếu chưa tìm được hàng thắng, bao gồm trường hợp hòa.
+    """
     for a, b, c in LINES:
         if board[a] == board[b] == board[c] != ".":
             return 1 if board[a] == "X" else -1
@@ -20,6 +27,13 @@ def value(board):
 
 
 def moves(board):
+    """Sinh các nước đi hợp lệ của lượt tiếp theo trên bàn mẫu.
+
+    Xác định quân cần đặt từ số quân X và O đang có.
+    Bàn đã có người thắng sẽ không sinh thêm nước đi.
+    Với mỗi ô trống, tạo chuỗi bàn mới bằng cách thay riêng ô đó.
+    Mỗi kết quả là (chỉ số ô, bàn sau nước đi) cho thuật toán Minimax.
+    """
     mark = "X" if board.count("X") == board.count("O") else "O"
     if not value(board):
         for i, square in enumerate(board):

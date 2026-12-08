@@ -9,6 +9,13 @@ from search.algorithms.cost_search import astar
 
 
 def score(board):
+    """Đếm số cặp ô kề cạnh có cùng giá trị trên ma trận vuông.
+
+    Xét từng vị trí theo chỉ số hàng và cột.
+    So với ô ngay dưới nếu còn trong biên của bảng.
+    So thêm với ô ngay bên phải để mỗi cặp chỉ được đếm một lần.
+    Trả tổng số cặp, dùng làm điểm cần tối đa hóa.
+    """
     n = len(board)
     return sum(
         (i + 1 < n and board[i][j] == board[i + 1][j])
@@ -19,6 +26,13 @@ def score(board):
 
 
 def rotations(board):
+    """Sinh các trạng thái thu được sau đúng một lần xoay khối vuông.
+
+    Duyệt mọi kích thước khối từ 2 đến cạnh của bảng.
+    Với mỗi vị trí góc trái hợp lệ, thử cả hai chiều xoay 90 độ.
+    Chép bảng và thay các dòng thuộc khối để giữ nguyên trạng thái nguồn.
+    Sinh (bảng mới, mô tả nước đi) với góc trái, kích thước và chiều xoay.
+    """
     n = len(board)
     for size in range(2, n + 1):
         for i in range(n - size + 1):
@@ -37,6 +51,14 @@ def rotations(board):
 
 
 def solve(matrix):
+    """Tìm chuỗi xoay tối đa hóa số cặp rồi tối thiểu hóa số bước.
+
+    Kiểm tra kích thước vuông chẵn và mỗi giá trị xuất hiện đúng hai lần.
+    Dùng A* để tìm đường ngắn nhất tới mức điểm ghép được mọi cặp.
+    Ước lượng số bước từ số cặp còn thiếu và giới hạn cạnh biên thay đổi.
+    Nếu mục tiêu đó bất khả đạt, dùng điểm tốt nhất đã thấy làm đích cho BFS.
+    Trả chuỗi trạng thái từ bảng ban đầu tới một bảng đạt điểm tốt nhất.
+    """
     board = tuple(map(tuple, matrix))
     n = len(board)
     if not n or n % 2 or any(len(row) != n for row in board):

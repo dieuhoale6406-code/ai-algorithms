@@ -8,6 +8,14 @@ from neural_network.calculus.derivatives import gradient
 
 
 def demonstrate(symbolic=False):
+    """Minh họa phép cập nhật trọng số và bias từ ảnh bảng.
+
+    Dùng x=2, y=1 và neuron sigmoid ban đầu có w=b=0.
+    Tính gradient của loss bình phương rồi so với sai phân hai biến.
+    In tham số mới sau một bước học để người đọc đối chiếu.
+    Khi symbolic=True, dùng SymPy kiểm tra hai công thức đạo hàm.
+    Báo lỗi nếu cách tính đối chiếu cho kết quả khác nhau.
+    """
     x, y, w, b = 2.0, 1.0, 0.0, 0.0
     output = sigmoid(w * x + b)
     delta = 2 * (output - y) * output * (1 - output)

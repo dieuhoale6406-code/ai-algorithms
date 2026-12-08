@@ -8,6 +8,13 @@ from data_tools import read_csv
 
 
 def inspect(rows):
+    """Khảo sát từng cột trước khi chọn đặc trưng và nhãn.
+
+    Kiểm tra mọi dòng có cùng số cột rồi duyệt theo chiều dọc.
+    Đếm riêng chuỗi, số hữu hạn và số không hữu hạn.
+    Đếm ô trống và số giá trị khác nhau sau khi bỏ khoảng trắng.
+    Trả một bộ (thống kê kiểu, số ô trống, số giá trị riêng) cho mỗi cột.
+    """
     if not rows:
         return []
     if any(len(row) != len(rows[0]) for row in rows):

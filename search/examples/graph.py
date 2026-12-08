@@ -6,9 +6,23 @@ if __name__ == "__main__":
     h = {"S": 3, "A": 1, "B": 2, "G": 0}
 
     def neighbors(s):
+        """Lấy các đỉnh kề của s trong đồ thị minh họa.
+
+        Mỗi cạnh trong edges chứa một đỉnh đích và một trọng số.
+        BFS, DFS và IDS ở ví dụ này chỉ cần tên đỉnh kế tiếp.
+        Giữ nguyên thứ tự khai báo cạnh để có thể so thứ tự duyệt.
+        Trả danh sách đỉnh kề, có thể rỗng nếu s là đỉnh lá.
+        """
         return [nxt for nxt, cost in edges[s]]
 
     def goal(s):
+        """Kiểm tra điều kiện kết thúc cho ví dụ đồ thị.
+
+        Đầu vào s là tên đỉnh đang được xét.
+        Ví dụ chọn đỉnh có tên G làm mục tiêu duy nhất.
+        Các thuật toán dùng chung phép kiểm tra để kết quả có thể đối chiếu.
+        Trả True khi s trùng đỉnh G và False ở mọi đỉnh khác.
+        """
         return s == "G"
 
     print("BFS:", bfs("S", goal, neighbors))

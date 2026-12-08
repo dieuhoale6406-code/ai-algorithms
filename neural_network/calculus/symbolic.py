@@ -6,6 +6,13 @@ import operator
 
 
 def differentiate(formula, variables):
+    """Tính công thức đạo hàm riêng của biểu thức theo từng biến.
+
+    formula có thể chứa phép toán số học và các hàm toán được hỗ trợ.
+    Chấp nhận cả dấu mũ ^ và ** rồi phân tích thành cây cú pháp.
+    Chuyển cây sang biểu thức SymPy và lấy đạo hàm theo từng tên biến.
+    Trả từ điển ghép tên biến với biểu thức đạo hàm đã phân tích nhân tử.
+    """
     import sympy as sp
 
     operations = {
@@ -21,6 +28,13 @@ def differentiate(formula, variables):
     }
 
     def convert(node):
+        """Dịch một nút của cây cú pháp thành biểu thức SymPy.
+
+        Nút số và nút tên cho hằng số hoặc ký hiệu biến thực.
+        Với phép toán, dịch các toán hạng con rồi áp dụng toán tử tương ứng.
+        Lời gọi hàm phải có tên được hỗ trợ và đúng một đối số vị trí.
+        Trả biểu thức đã dựng hoặc báo ValueError khi gặp cú pháp ngoài phạm vi.
+        """
         if isinstance(node, ast.Constant) and type(node.value) in (int, float):
             return sp.sympify(node.value)
         if isinstance(node, ast.Name):

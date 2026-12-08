@@ -9,6 +9,13 @@ from neural_network.algorithms.logistic import linear, softmax
 
 
 def initialize(sizes, seed=0):
+    """Khởi tạo tham số cho mạng có kích thước lớp ghi trong sizes.
+
+    Hai kích thước liên tiếp cho biết số đầu vào và đầu ra của một lớp.
+    Lấy trọng số ngẫu nhiên đều với biên phụ thuộc cả hai kích thước.
+    Dùng seed để tái tạo kết quả và đặt các bias ban đầu bằng 0.
+    Trả danh sách (ma trận trọng số, vectơ bias) theo thứ tự truyền xuôi.
+    """
     if len(sizes) < 2 or min(sizes) < 1:
         raise ValueError("Cần kích thước dương cho mỗi lớp")
     rng = Random(seed)
@@ -23,6 +30,13 @@ def initialize(sizes, seed=0):
 
 
 def forward(layers, row):
+    """Lan truyền một mẫu từ lớp đầu vào đến lớp đầu ra.
+
+    Tại mỗi lớp, nhân đầu vào với từng hàng trọng số rồi cộng bias.
+    Áp dụng tanh ở các lớp ẩn và softmax tại lớp cuối.
+    Giữ cả mẫu đầu vào và các đầu ra trung gian cho bước backprop.
+    Trả (các vectơ kích hoạt, logits cuối) để tính xác suất và loss.
+    """
     activations = [row]
     for i, (weights, biases) in enumerate(layers):
         logits = [linear(activations[-1], w, b) for w, b in zip(weights, biases)]
@@ -34,7 +48,13 @@ def forward(layers, row):
 
 
 def backward(layers, activations, target):
-    """Tính hết gradient bằng trọng số cũ trước khi cập nhật."""
+    """Lan truyền ngược để tính gradient của mọi tham số cho một mẫu.
+
+    target là chỉ số lớp thật, activations lấy từ lần forward tương ứng.
+    Đầu ra softmax kết hợp cross-entropy cho delta bằng p trừ one-hot.
+    Ở lớp ẩn, truyền delta qua các trọng số cũ rồi nhân đạo hàm tanh.
+    Trả các cặp (dW, db) theo thứ tự lớp để bước học cập nhật cùng lúc.
+    """
     delta = activations[-1].copy()
     delta[target] -= 1
     gradients = []
@@ -52,12 +72,26 @@ def backward(layers, activations, target):
 
 
 def cross_entropy(logits, target):
+    """Tính loss nhiều lớp từ điểm đầu ra chưa qua softmax.
+
+    target là chỉ số của lớp đúng trong vectơ logits.
+    Tính log tổng các hàm mũ sau khi dịch điểm theo giá trị lớn nhất.
+    Trừ điểm của lớp thật để thu được âm log xác suất của lớp đó.
+    Trả loss của một mẫu; xác suất lớp thật càng cao thì loss càng nhỏ.
+    """
     top = max(logits)
     return (top - logits[target]) + log(sum(exp(z - top) for z in logits))
 
 
 def fit(X, y, hidden=(8,), epochs=150, rate=0.05, seed=0, batch_size=1, momentum=0.0):
-    """batch_size=1 cho SGD, bằng số mẫu cho batch GD. Nhãn có thể là chuỗi."""
+    """Huấn luyện mạng phân loại với lớp ẩn tanh và đầu ra softmax.
+
+    Lấy số chiều từ X và mã hóa các nhãn của y thành chỉ số lớp.
+    Mỗi epoch xáo mẫu, chia batch rồi cộng gradient qua từng mẫu.
+    Lấy trung bình gradient của batch và cập nhật với rate và momentum.
+    batch_size bằng 1 cho SGD, bằng số mẫu cho cập nhật toàn tập.
+    Trả (layers, classes) để predict khôi phục đúng nhãn ban đầu.
+    """
     X = numeric_rows(X)
     if len(y) != len(X) or epochs < 1 or batch_size < 1 or rate <= 0:
         raise ValueError("Kiểm tra X, y, epochs, batch_size và rate")
@@ -70,6 +104,13 @@ def fit(X, y, hidden=(8,), epochs=150, rate=0.05, seed=0, batch_size=1, momentum
     layers = initialize([len(X[0]), *hidden, len(classes)], seed)
 
     def zeros():
+        """Tạo bộ đệm toàn số 0 có kích thước khớp với tham số mạng.
+
+        Duyệt từng cặp ma trận trọng số và vectơ bias trong layers.
+        Tạo riêng từng hàng để cập nhật một hàng không làm đổi hàng khác.
+        Cấu trúc này dùng cho tổng gradient của batch và vận tốc momentum.
+        Mỗi lần gọi trả các danh sách mới, độc lập với tham số của mạng.
+        """
         return [
             ([[0.0] * len(w) for w in weights], [0.0] * len(b)) for weights, b in layers
         ]
@@ -101,6 +142,13 @@ def fit(X, y, hidden=(8,), epochs=150, rate=0.05, seed=0, batch_size=1, momentum
 
 
 def predict(model, X):
+    """Dùng mạng đã học để gán nhãn cho một hoặc nhiều mẫu.
+
+    Tách layers và danh sách classes từ kết quả của fit.
+    Chạy forward cho từng dòng đặc trưng trong X.
+    Lấy chỉ số có xác suất lớn nhất ở lớp cuối rồi tra nhãn gốc.
+    Trả danh sách nhãn theo đúng thứ tự các mẫu đầu vào.
+    """
     layers, classes = model
     result = []
     for row in X:

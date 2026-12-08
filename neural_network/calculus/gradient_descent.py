@@ -4,6 +4,13 @@ from math import hypot, isfinite
 
 
 def minimize(grad, point, rate=0.05, steps=1000, tol=1e-8):
+    """Tìm điểm gần dừng của hàm nhiều biến bằng Gradient Descent.
+
+    grad nhận một điểm và trả một thành phần đạo hàm cho mỗi tọa độ.
+    Bắt đầu từ bản sao của point, kiểm tra kích thước và tính hữu hạn của gradient.
+    Dừng nếu chuẩn Euclid của gradient không vượt tol hoặc đã đủ steps.
+    Mỗi bước trừ rate nhân gradient rồi trả điểm cuối cùng.
+    """
     if rate <= 0 or steps < 0 or tol < 0 or not point:
         raise ValueError("Kiểm tra điểm đầu, rate, steps và tol")
     point = list(point)
@@ -18,4 +25,11 @@ def minimize(grad, point, rate=0.05, steps=1000, tol=1e-8):
 
 
 def minimize_1d(df, x, **options):
+    """Áp dụng Gradient Descent cho bài toán chỉ có một biến.
+
+    df nhận một số x và trả đạo hàm tại số đó.
+    Bọc điểm đầu và độ dốc vào các vectơ một phần tử.
+    Chuyển các tùy chọn rate, steps và tol cho minimize.
+    Lấy tọa độ duy nhất của điểm cuối rồi trả dưới dạng số.
+    """
     return minimize(lambda p: [df(p[0])], [x], **options)[0]

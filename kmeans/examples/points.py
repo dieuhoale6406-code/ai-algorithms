@@ -7,7 +7,13 @@ from kmeans.algorithms.kmedians import kmedians
 
 
 def enumerate_splits(points):
-    """Liệt kê các phân hoạch 2 cụm không rỗng. Cố định điểm 0 ở cụm 1 để tránh lặp."""
+    """Liệt kê các cách chia một tập điểm nhỏ thành hai nhóm không rỗng.
+
+    Giữ điểm đầu ở nhóm thứ nhất để hai nhóm đổi tên chỉ tính một lần.
+    Chọn các điểm đi cùng nó bằng cách duyệt các tổ hợp chỉ số.
+    Với mỗi cách chia, tính tâm trung bình và tổng bình phương khoảng cách.
+    Lần lượt sinh (chi phí, hai nhóm) để so với nghiệm K-Means.
+    """
     for size in range(len(points) - 1):
         for rest in combinations(range(1, len(points)), size):
             ids = {0, *rest}
