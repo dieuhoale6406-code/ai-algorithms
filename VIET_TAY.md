@@ -89,7 +89,7 @@ python -m examples.search.graph
 python -m examples.search.maze
 ```
 
-Ở bước 9, đọc các hàm trong file ví dụ theo thứ tự **around → solve_maze → castle**. Sau đó mới đọc `visit_all`, bài đi qua mọi mục tiêu. Chạy module mặc định in bài một đích và đi qua mọi mục tiêu. Để luyện lâu đài CSV, gọi riêng hàm `castle` từ thư mục repo.
+Ở bước 9, đọc các hàm trong file ví dụ theo thứ tự **around → solve_maze → castle**. Sau đó mới đọc `visit_all`, bài đi qua mọi mục tiêu dùng A*. Chạy module mặc định sẽ so BFS, DFS, Greedy và A* trên cùng mê cung, rồi in bài đi qua mọi mục tiêu. Để luyện lâu đài CSV, gọi riêng hàm `castle` từ thư mục repo.
 
 ```python
 from examples.search.maze import castle
@@ -97,7 +97,7 @@ path = castle("data/castle.csv", "castle_out.csv", base=1)
 print(path)
 ```
 
-Muốn so Greedy và A* trên cùng lưới, gọi `solve_maze(..., algorithm=greedy)` rồi `solve_maze(..., algorithm=astar)`. Hàm trả `(path, cost, order)` để bạn ghi riêng đường đi, chi phí và thứ tự duyệt.
+Chọn thuật toán bằng `solve_maze(..., algorithm=bfs)`, `algorithm=dfs`, `algorithm=greedy` hoặc `algorithm=astar`. Hàm trả `(path, cost, order)` để bạn ghi riêng đường đi, số bước và thứ tự duyệt. BFS và A* cho ít bước nhất trên lưới này, DFS có thể đi vòng xa hơn.
 
 ### Ý phải thuộc
 

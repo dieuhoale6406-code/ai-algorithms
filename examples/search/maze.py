@@ -1,7 +1,7 @@
 import csv
 from math import dist
 
-from search import astar
+from search import astar, bfs, dfs, greedy
 
 
 def around(grid, pos):
@@ -24,9 +24,9 @@ def solve_maze(grid, start, goals, algorithm=astar, metric="manhattan", walls=()
     """Tìm đường từ start tới một trong các ô thuộc goals.
 
     grid cho biết các ô đi được; walls có thể chặn cạnh giữa hai ô.
-    Dùng khoảng cách tới đích gần nhất làm heuristic cho thuật toán đã chọn.
+    BFS/DFS dùng các ô kề, Greedy/A* dùng thêm heuristic tới đích gần nhất.
     Từng cạnh hợp lệ có chi phí 1 khi bước sang ô liền kề.
-    Trả đường đi, chi phí và thứ tự duyệt theo giao diện của Greedy hoặc A*.
+    Cả bốn thuật toán trả (đường đi, số bước, thứ tự duyệt).
     """
     goals = set(goals)
     blocked = {frozenset(edge) for edge in walls}
@@ -59,6 +59,10 @@ def solve_maze(grid, start, goals, algorithm=astar, metric="manhattan", walls=()
                 edges.append((q, 1))
         return edges
 
+    if algorithm in (bfs, dfs):
+        cells = lambda pos: [q for q, cost in neighbors(pos)]
+        path, order = algorithm(start, goals.__contains__, cells)
+        return path, len(path) - 1 if path else float("inf"), order
     return algorithm(start, goals.__contains__, neighbors, heuristic)
 
 
@@ -130,6 +134,8 @@ def castle(input_path, output_path, base=1):
 
 
 if __name__ == "__main__":
-    grid = [[1,1,1],[0,1,0],[1,1,1]]
-    print("Maze:", solve_maze(grid, (0,0), [(2,2)])[:2])
+    grid = [[1,1,1],[1,0,1],[1,1,1]]
+    for algorithm in (bfs, dfs, greedy, astar):
+        path, cost, order = solve_maze(grid, (0,0), [(2,0)], algorithm=algorithm)
+        print(algorithm.__name__, "| path:", path, "| steps:", cost, "| order:", order)
     print("All goals:", visit_all(grid, (0,0), [(0,2),(2,2)])[1])

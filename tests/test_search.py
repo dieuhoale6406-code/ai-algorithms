@@ -6,7 +6,7 @@ from examples.search.game_tree import game_moves as moves
 from examples.search.game_tree import game_value as value
 from examples.search.matrix_rotation import rotations, score
 from examples.search.matrix_rotation import solve_rotation as solve
-from examples.search.maze import castle, visit_all
+from examples.search.maze import castle, solve_maze, visit_all
 from examples.search.sliding_puzzle import solve_puzzle as puzzle
 from examples.search.water_jugs import solve_jugs as jugs
 from search import (
@@ -14,6 +14,7 @@ from search import (
     bfs,
     depth_limited,
     dfs,
+    greedy,
     hill_climb,
     iterative_deepening,
     minimax,
@@ -22,6 +23,25 @@ from search import (
 
 
 class SearchTests(unittest.TestCase):
+    def test_maze_algorithms(self):
+        """Đối chiếu bốn cách tìm đường trên cùng mê cung.
+        Lưới vòng cho DFS đi theo nhánh dài hơn BFS và A*.
+        Kiểm tra chi phí bằng số cạnh của đường và lượt cuối là đích.
+        Dùng vách chặn để thử cả BFS/DFS với cạnh bị loại.
+        Khi đã ở đích cần 0 bước, khi đích bị chặn trả đường rỗng.
+        """
+        grid = [[1,1,1],[1,0,1],[1,1,1]]
+        for method in (bfs, dfs, greedy, astar):
+            path, cost, order = solve_maze(grid, (0,0), [(2,0)], algorithm=method)
+            self.assertEqual(cost, 6 if method is dfs else 2)
+            self.assertEqual(cost, len(path)-1)
+            self.assertEqual(order[-1], (2,0))
+            self.assertEqual(solve_maze(grid, (0,0), [(0,0)], algorithm=method), ([(0,0)], 0, [(0,0)]))
+            path, cost, _ = solve_maze(grid, (0,0), [(2,0)], algorithm=method, walls=[((0,0),(1,0))])
+            self.assertEqual(cost, 6)
+            self.assertEqual(len(path), 7)
+            self.assertEqual(solve_maze([[1,0,1]], (0,0), [(0,2)], algorithm=method)[0:2], ([], float("inf")))
+
     def test_depth_and_cycles(self):
         """Kiểm tra các chiến lược tìm kiếm trên đồ thị nhỏ có chu trình.
 
