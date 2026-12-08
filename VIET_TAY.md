@@ -1,72 +1,54 @@
-# Viết thuật toán trên giấy
+# Học thuộc từ mã nguồn
 
-Học trước ba đoạn dưới đây. Mỗi đoạn bắt đầu từ dữ liệu đề đã cho. Các dòng trong khung là phần cần viết lại, phần chữ bên ngoài giúp nhớ ý nghĩa.
+Mỗi dòng dưới đây trỏ đến tệp Python đang dùng để chạy bài. Tìm tên hàm trong cột giữa. Đoạn mô tả đầu hàm giải thích đầu vào và đầu ra, phần cần luyện viết là thân hàm bên dưới. Với một đề cụ thể, chọn đúng biến thể đề yêu cầu.
 
-## 1. Tìm kiếm đường đi — BFS
+## 1. Tìm kiếm
 
-Đề cho đỉnh đầu `s`, đích `t` và danh sách kề `ke`. Nhớ ba bước **lấy đầu hàng → kiểm tra đích → thêm hàng xóm mới**. Mẫu ngắn này mang theo đường đi của mỗi đỉnh.
+| Thuật toán | Hàm trong mã nguồn | Bước quyết định |
+|---|---|---|
+| BFS | [`bfs`, `path_to`](search/algorithms/bfs_dfs.py) | Lấy đầu hàng đợi, ghi cha khi thêm đỉnh. Gặp đích thì lần theo cha rồi đảo đường. |
+| DFS | [`dfs`](search/algorithms/bfs_dfs.py) | Lấy cuối ngăn xếp, đánh dấu lúc lấy ra. Đẩy hàng xóm theo thứ tự ngược để xét con đầu trước. |
+| DFS giới hạn (DLS) | [`depth_limited` → `dfs`](search/algorithms/bfs_dfs.py) | Dùng cùng ngăn xếp với DFS. Tới `depth == limit` thì dừng sinh con. Chỉ chặn đỉnh đã có trên nhánh đang xét. |
+| Tìm sâu dần (IDDFS) | [`iterative_deepening`](search/algorithms/bfs_dfs.py) | Chạy DLS từ giới hạn 0 trở lên. Trả nghiệm ở lần thành công đầu tiên. |
+| UCS | [`ucs` → `best_first`](search/algorithms/cost_search.py) | Ưu tiên `g`, tổng chi phí đã đi. |
+| Greedy Best-First | [`greedy` → `best_first`](search/algorithms/cost_search.py) | Ưu tiên `h(u)`, ước lượng còn lại. |
+| A* | [`astar` → `best_first`](search/algorithms/cost_search.py) | Ưu tiên `g+h(u)`. Cả ba dùng cùng vòng lặp cập nhật cha và chi phí khi tìm thấy đường rẻ hơn. |
+| Leo đồi | [`hill_climb`](search/algorithms/hill_climbing.py) | Lấy hàng xóm điểm cao nhất, chỉ đi tiếp khi điểm tăng. |
+| Minimax | [`minimax(..., prune=False)`](search/algorithms/minimax.py) | Chấm lá, luân phiên MAX lấy lớn nhất và MIN lấy nhỏ nhất. Giữ nước đi đạt điểm đó. |
+| Alpha–Beta | [`minimax(..., prune=True)`](search/algorithms/minimax.py) | Ở MAX nâng alpha, ở MIN hạ beta. Dừng xét các con còn lại khi `alpha >= beta`. |
 
-```python
-from collections import deque
-q = deque([(s, [s])])
-seen = {s}
-while q:
-    u, path = q.popleft()
-    if u == t:
-        break
-    for v in ke[u]:
-        if v not in seen:
-            seen.add(v)
-            q.append((v, path + [v]))
-else:
-    path = []
-```
+`path` là đường tới đích, `order` là thứ tự các lượt duyệt. Khi có đường, `len(path)-1` là **số cạnh**. Với cạnh có trọng số, **chi phí** là tổng trọng số dọc đường. BFS và IDDFS tối ưu số cạnh. UCS tối ưu chi phí với cạnh không âm. A* còn cần heuristic là cận dưới và bằng 0 ở đích.
 
-Kết quả nằm trong `path`. Khi có đường, số cạnh bằng `len(path) - 1`. Nếu đề hỏi thứ tự duyệt, tạo `order = []` trước vòng lặp rồi viết `order.append(u)` ngay sau `popleft()`. BFS cho đường ít cạnh nhất. Việc mang theo cả đường giúp dễ viết tay nhưng tốn bộ nhớ trên đồ thị lớn.
+**Khi đề đổi trạng thái.** Mê cung dùng tọa độ, đi qua mọi đích dùng cặp (vị trí, tập đích còn lại), gáo nước dùng (lượng nước từng gáo, lượng trong bể). Bảng trượt dùng khoảng cách Manhattan của từng quân. Bảng xoay ưu tiên số cặp ghép trước, số lần xoay sau. [Mê cung và lâu đài](search/examples/maze.py) · [Gáo nước](search/examples/water_jugs.py) · [Bảng trượt](search/examples/sliding_puzzle.py) · [Bảng xoay](search/examples/matrix_rotation.py) · [Cờ ca-rô 3×3](search/examples/game_tree.py)
 
-| Nếu đề đổi thuật toán | Phần cần nhớ |
-|---|---|
-| DFS đệ quy | Đánh dấu đỉnh hiện tại, rồi gọi DFS cho lần lượt từng hàng xóm chưa thăm theo thứ tự đề cho. |
-| UCS hoặc A* | Gọi `g[u]` là chi phí từ đầu tới `u`. Qua cạnh có trọng số `w`, thử `mới = g[u] + w`. Nếu rẻ hơn thì cập nhật chi phí và cha của `v`. UCS ưu tiên `g[v]` nhỏ nhất, A* ưu tiên `g[v] + h[v]` nhỏ nhất. |
+## 2. K-Means và đánh giá cụm
 
-## 2. Phân cụm — K-Means
+| Thuật toán | Hàm trong mã nguồn | Bước quyết định |
+|---|---|---|
+| K-Means | [`kmeans` → `partition`](kmeans/algorithms/kmeans.py) | Mỗi cột của `costs` là chi phí tới một tâm. `costs.argmin(axis=1)` gán từng điểm. Tâm mới là `np.mean(group, axis=0)`. |
+| K-Medians | [`kmedians`, `manhattan`](kmeans/algorithms/kmedians.py) | Dùng tổng trị tuyệt đối và `np.median(group, axis=0)` trong cùng vòng lặp. |
+| Elbow | [`elbow`](kmeans/algorithms/evaluate.py) | Mỗi k chạy nhiều lần, lấy chi phí cuối thấp nhất. Tìm vùng chi phí bắt đầu giảm chậm. |
+| Purity | [`purity`](kmeans/algorithms/evaluate.py) | Cộng số phần tử thuộc lớp đông nhất của mỗi cụm, chia tổng số mẫu. Cần có nhãn thật. |
+| Liệt kê cách chia hai cụm | [`enumerate_splits`](kmeans/examples/points.py) | Giữ điểm đầu ở nhóm 1, chọn các điểm đi cùng rồi cộng SSE của hai nhóm. Dùng với tập nhỏ. |
 
-Đề cho bảng điểm `X` và tâm ban đầu `C`, cả hai là mảng NumPy số thực, mỗi điểm hoặc tâm nằm trên một hàng. Nhớ **gán điểm → lấy trung bình → lặp**. Mẫu này chạy đúng `T` vòng.
+**Tự dò một vòng.** Với ba điểm 0, 0, 9 và một cụm, K-Means cho tâm 3 và SSE 54. K-Medians cho tâm 0 và tổng L1 bằng 9.
 
-```python
-import numpy as np
-for _ in range(T):
-    d = [((X - c) ** 2).sum(axis=1) for c in C]
-    labels = np.argmin(d, axis=0)
-    for j in range(len(C)):
-        group = X[labels == j]
-        if len(group):
-            C[j] = group.mean(axis=0)
-```
+## 3. Mạng nơ-ron và đạo hàm
 
-Trong `d[j]` có khoảng cách **bình phương** từ từng điểm tới tâm `j`. Mỗi cột của `d` ứng với một điểm nên lấy `argmin` theo trục 0. Cụm rỗng giữ tâm cũ. Nếu đề yêu cầu nhãn theo **tâm cuối**, tính lại hai dòng `d`, `labels` sau vòng lặp. Nếu đề yêu cầu dừng khi tâm ổn định, lưu `old = C.copy()` trước khi cập nhật rồi dừng khi `np.array_equal(C, old)`.
+| Thuật toán | Hàm trong mã nguồn | Bước quyết định |
+|---|---|---|
+| Perceptron và ADALINE | [`train`](neural_network/algorithms/perceptron.py) | Tính `z = row @ w + b`. Perceptron lấy lỗi từ nhãn sau xét dấu, ADALINE lấy lỗi từ z. Cùng cập nhật `w += rate * error * row`. |
+| Neuron sigmoid, loss bình phương | [`neuron_step`](neural_network/algorithms/logistic.py) | `o = sigmoid(z)`, `delta = 2*(o-y)*o*(1-o)`. Gradient theo w là `delta*x`, theo b là `delta`. |
+| Logistic, binary cross-entropy | [`neuron_step`, `train_binary`, `binary_loss`](neural_network/algorithms/logistic.py) | Với BCE, `delta = o-y`. Duyệt từng mẫu và trừ tốc độ học nhân gradient. |
+| One-vs-Rest | [`one_vs_rest`, `predict_ovr`](neural_network/algorithms/logistic.py) | Mỗi lớp huấn luyện một neuron nhận biết lớp đó. Chọn lớp có logit cao nhất. |
+| Khởi tạo Xavier | [`initialize`](neural_network/algorithms/mlp.py) | Trọng số đều trong khoảng đối xứng với biên `sqrt(6/(n_in+n_out))`. Bias bằng 0. |
+| Lan truyền xuôi MLP | [`forward`](neural_network/algorithms/mlp.py), [`softmax`](neural_network/algorithms/logistic.py) | Mỗi lớp tính `A @ W.T + b`. Lớp ẩn dùng tanh, lớp cuối dùng softmax theo từng hàng. |
+| Backprop, cross-entropy | [`backward`, `cross_entropy`](neural_network/algorithms/mlp.py) | Delta cuối bằng `(p-one_hot)/số_mẫu`. Ở mỗi lớp, `dW = delta.T @ prev`, `db = delta.sum(axis=0)`. Truyền ngược qua W cũ và nhân đạo hàm tanh. |
+| SGD, mini-batch, toàn batch và momentum | [`fit`, `predict`](neural_network/algorithms/mlp.py) | Chọn số mẫu mỗi lần cập nhật. Với momentum, `v = momentum*v - rate*gradient`, rồi cộng v vào tham số. Dự đoán lấy lớp có xác suất lớn nhất. |
+| Sai phân trung tâm và gradient | [`derivative`, `gradient`](neural_network/calculus/derivatives.py) | Lấy `(f(x+h)-f(x-h))/(2*h)`. Nhiều biến thì dịch từng tọa độ, giữ nguyên các tọa độ còn lại. |
+| Gradient Descent một hoặc nhiều biến | [`minimize_1d`, `minimize`](neural_network/calculus/gradient_descent.py) | `point -= rate * slope`. Dừng khi chuẩn gradient đủ nhỏ hoặc hết số bước. |
+| Đạo hàm ký hiệu | [`differentiate`](neural_network/calculus/symbolic.py) | Khi ôn trên máy, `sp.diff(expr, x)` cho công thức theo x. Khi viết giấy, dùng quy tắc dây chuyền. |
 
-Nếu đề cấm NumPy, viết hai phép tính theo từng tọa độ. Bình phương khoảng cách là `sum((a-b)**2 for a, b in zip(x, c))`. Tọa độ thứ `i` của tâm mới là `sum(x[i] for x in group) / len(group)`. Với K-Medians, dùng tổng trị tuyệt đối và trung vị từng cột.
+**Tự dò dấu như bài trên bảng.** Với `x=2, y=1, w=b=0, rate=0.1` và loss bình phương, phải ra `o=0.5`, `delta=-0.25`, `w_mới=0.05`, `b_mới=0.025`. [Một bước trên bảng](neural_network/calculus/examples/board.py) · [Một bước với nhiều lớp](neural_network/examples/one_step.py)
 
-## 3. Mạng nơ-ron — một bước học như trên bảng
-
-Đề cho một mẫu `x`, nhãn `y`, trọng số `w`, bias `b` và tốc độ học `lr`. Với một đầu vào, sigmoid và loss `E = (o-y)²`, chỉ cần nhớ **tính đầu ra → tính delta → sửa trọng số**.
-
-```python
-from math import exp
-o = 1 / (1 + exp(-(w*x + b)))
-delta = 2 * (o - y) * o * (1 - o)
-w -= lr * delta * x
-b -= lr * delta
-```
-
-`delta = ∂E/∂z` với `z = w*x + b`. Thừa số `2*(o-y)` đến từ đạo hàm của loss, còn `o*(1-o)` đến từ đạo hàm sigmoid. Vì `∂z/∂w = x` và `∂z/∂b = 1`, hai gradient lần lượt là `delta*x` và `delta`.
-
-| Đề thay gì? | Sửa chỗ nào? |
-|---|---|
-| Loss là `½(o-y)²` | Bỏ hệ số 2 trong delta. |
-| Sigmoid + binary cross-entropy | Dùng `delta = o - y`. |
-| Nhiều đặc trưng | Tính `z = sum(wi*xi for wi, xi in zip(w, x)) + b`. Mỗi trọng số cập nhật bằng `w[i] -= lr * delta * x[i]`. |
-| Có thêm một lớp ẩn sigmoid | Với một neuron đầu ra, `delta_an[j] = delta * w_ra[j] * a[j] * (1-a[j])`, với `a[j]` là đầu ra neuron ẩn. Tính tất cả delta bằng trọng số cũ trước khi cập nhật. |
-
-**Tự dò dấu trên giấy.** Thay `x=2, y=1, w=b=0, lr=0.1`. Phải ra `o=0.5`, `delta=-0.25`, `w_mới=0.05`, `b_mới=0.025`.
+Khi đề phân loại cho file train/test, chuẩn hóa bằng trung bình và độ lệch chuẩn **tính trên train**. Áp dụng cùng hai giá trị theo từng cột cho test. Nếu có nhãn thật thì accuracy là số dự đoán đúng chia số mẫu. [Chuẩn hóa và chia tập](data_tools.py) · [Huấn luyện, dự đoán và tính accuracy](neural_network/examples/train_test.py)

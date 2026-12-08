@@ -4,6 +4,8 @@ from collections import Counter
 from itertools import pairwise
 from math import ceil
 
+import numpy as np
+
 from search.algorithms.bfs_dfs import bfs
 from search.algorithms.cost_search import astar
 
@@ -16,13 +18,9 @@ def score(board):
     So thêm với ô ngay bên phải để mỗi cặp chỉ được đếm một lần.
     Trả tổng số cặp, dùng làm điểm cần tối đa hóa.
     """
-    n = len(board)
-    return sum(
-        (i + 1 < n and board[i][j] == board[i + 1][j])
-        + (j + 1 < n and board[i][j] == board[i][j + 1])
-        for i in range(n)
-        for j in range(n)
-    )
+    right = sum(a == b for row in board for a, b in pairwise(row))
+    down = sum(a == b for top, bottom in pairwise(board) for a, b in zip(top, bottom))
+    return right + down
 
 
 def rotations(board):
@@ -34,20 +32,19 @@ def rotations(board):
     Sinh (bảng mới, mô tả nước đi) với góc trái, kích thước và chiều xoay.
     """
     n = len(board)
+    cells = np.empty((n, n), dtype=object)
+    for i, row in enumerate(board):
+        cells[i] = row
     for size in range(2, n + 1):
         for i in range(n - size + 1):
             for j in range(n - size + 1):
-                block = [row[j : j + size] for row in board[i : i + size]]
+                block = cells[i : i + size, j : j + size]
                 for clockwise in (True, False):
-                    turned = (
-                        list(zip(*block[::-1]))
-                        if clockwise
-                        else list(zip(*block))[::-1]
+                    rows = cells.copy()
+                    rows[i : i + size, j : j + size] = np.rot90(
+                        block, -1 if clockwise else 1
                     )
-                    rows = [list(row) for row in board]
-                    for di, row in enumerate(turned):
-                        rows[i + di][j : j + size] = row
-                    yield tuple(map(tuple, rows)), (i, j, size, clockwise)
+                    yield tuple(map(tuple, rows.tolist())), (i, j, size, clockwise)
 
 
 def solve(matrix):

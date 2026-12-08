@@ -16,27 +16,16 @@ def best_first(start, goal, neighbors, heuristic, mode="astar"):
     Bỏ các mục có chi phí đã lỗi thời trước khi kiểm tra đích.
     Trả (đường đi, chi phí, thứ tự duyệt), với chi phí vô cực nếu hết đường.
     """
-    def priority(g, state):
-        """Tính khóa ưu tiên cho trạng thái chuẩn bị vào hàng đợi.
-
-        g là chi phí thực đã trả để đi từ start đến state.
-        UCS dùng g, còn Greedy dùng ước lượng heuristic(state).
-        A* cộng hai đại lượng để ước lượng tổng chi phí qua state.
-        Khóa nhỏ hơn được lấy ra trước trong heap.
-        """
-        if mode == "ucs":
-            return g
-        if mode == "greedy":
-            return heuristic(state)
-        return g + heuristic(state)
-
-    if mode not in ("ucs", "greedy", "astar"):
+    ranks = {
+        "ucs": lambda g, s: g,
+        "greedy": lambda g, s: heuristic(s),
+        "astar": lambda g, s: g + heuristic(s),
+    }
+    if mode not in ranks:
         raise ValueError("Chọn ucs, greedy hoặc astar")
-    ticket = count()
-    queue = [(priority(0, start), next(ticket), 0, start)]
-    cost = {start: 0}
-    parent = {start: start}
-    order = []
+    rank, ticket = ranks[mode], count()
+    queue = [(rank(0, start), next(ticket), 0, start)]
+    cost, parent, order = {start: 0}, {start: start}, []
     while queue:
         _, _, g, state = heappop(queue)
         if g != cost[state]:
@@ -49,9 +38,8 @@ def best_first(start, goal, neighbors, heuristic, mode="astar"):
                 raise ValueError("Chi phí cạnh phải hữu hạn và không âm")
             new_g = g + step
             if new_g < cost.get(nxt, inf):
-                cost[nxt] = new_g
-                parent[nxt] = state
-                heappush(queue, (priority(new_g, nxt), next(ticket), new_g, nxt))
+                cost[nxt], parent[nxt] = new_g, state
+                heappush(queue, (rank(new_g, nxt), next(ticket), new_g, nxt))
     return [], inf, order
 
 

@@ -18,34 +18,17 @@ def solve(capacities, target):
         raise ValueError("Cần dung tích dương và mục tiêu không âm")
 
     def moves(state):
-        """Sinh các thao tác hợp lệ từ một trạng thái của bài múc nước.
-
-        Thử đổ đầy từng gáo, vứt hết nước hoặc đổ hết gáo vào bể.
-        Chỉ đổ vào bể khi thao tác đó không làm vượt target.
-        Khi chuyển giữa hai gáo, dừng lúc gáo nguồn cạn hoặc gáo đích đầy.
-        Mỗi kết quả gồm trạng thái mới và chi phí một thao tác.
+        """Sinh một thao tác có chi phí 1 từ trạng thái (các gáo, bể).
+        Có thể lấy đầy gáo, vứt hết nước hoặc đổ hết gáo vào bể.
+        Khi đổ vào bể, lượng nước mới phải không vượt target.
+        Khi rót sang gáo j, lấy lượng nhỏ hơn giữa nguồn và chỗ còn trống.
+        Chỉ sinh trạng thái có thay đổi, giữ nguyên tuple gáo ban đầu.
         """
         cups, tank = state
         for i, amount in enumerate(cups):
-
-            def changed(value, index=i):
-                """Tạo bản sao lượng nước trong các gáo sau khi thay một gáo.
-
-                index là gáo đang được xét, mặc định lấy từ vòng lặp hiện tại.
-                Chép tuple cups sang danh sách để có thể gán một phần tử.
-                Thay lượng nước ở index bằng value và giữ nguyên các gáo khác.
-                Trả tuple mới để dùng làm một phần của trạng thái trong A*.
-                """
-                row = list(cups)
-                row[index] = value
-                return tuple(row)
-
-            if amount < capacities[i]:
-                yield (changed(capacities[i]), tank), 1
-            if amount:
-                yield (changed(0), tank), 1
-                if tank + amount <= target:
-                    yield (changed(0), tank + amount), 1
+            for level, total in ((capacities[i], tank), (0, tank), (0, tank + amount)):
+                if total <= target and (level != amount or total != tank):
+                    yield (cups[:i] + (level,) + cups[i + 1 :], total), 1
             for j, other in enumerate(cups):
                 poured = min(amount, capacities[j] - other)
                 if i != j and poured:

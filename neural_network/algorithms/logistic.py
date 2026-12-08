@@ -60,15 +60,14 @@ def neuron_step(x, y, weights, bias, rate, loss="squared"):
     Với binary cross-entropy, delta rút gọn thành o-y.
     Trừ rate nhân gradient tương ứng rồi trả (trọng số mới, bias mới).
     """
-    z = linear(x, weights, bias)
-    o = sigmoid(z)
-    if loss == "squared":
-        delta = 2 * (o - y) * o * (1 - o)
-    elif loss == "bce":
-        delta = o - y
-    else:
+    if loss not in ("squared", "bce"):
         raise ValueError("loss phải là squared hoặc bce")
-    updated = np.asarray(weights) - rate * delta * np.asarray(x)
+    x = np.asarray(x)
+    o = sigmoid(x @ weights + bias)
+    delta = o - y
+    if loss == "squared":
+        delta *= 2 * o * (1 - o)
+    updated = weights - rate * delta * x
     if not isinstance(weights, np.ndarray):
         updated = updated.tolist()
     return updated, bias - rate * delta

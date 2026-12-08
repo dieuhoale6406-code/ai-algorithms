@@ -1,5 +1,6 @@
 """Gán điểm vào tâm gần nhất rồi cập nhật từng tâm."""
 
+from functools import partial
 from random import Random
 
 import numpy as np
@@ -42,57 +43,39 @@ def partition(
     Trả (nhãn, tâm, lịch sử chi phí). Bật trace để theo dõi từng vòng.
     """
     X = numeric_matrix(X)
-    unique = list(dict.fromkeys(map(tuple, X)))
-    if not 1 <= k <= len(unique) or max_iter < 1:
+    points = list(dict.fromkeys(map(tuple, X)))
+    if not 1 <= k <= len(points) or max_iter < 1:
         raise ValueError("Cần 1 <= k <= số điểm phân biệt và max_iter >= 1")
-    centers = numeric_matrix(
-        initial if initial is not None else Random(seed).sample(unique, k)
-    ).copy()
+    if initial is None:
+        initial = Random(seed).sample(points, k)
+    centers = numeric_matrix(initial).copy()
     if centers.shape != (k, X.shape[1]):
         raise ValueError("Tâm ban đầu phải có kích thước k × số đặc trưng")
 
-    def assign():
-        """Tìm tâm gần nhất và chi phí của từng mẫu.
+    if vectorized:
+        center_of = partial(center, axis=0)
+    else:  # Hàm tùy chọn có thể chỉ nhận một điểm hoặc một cột mỗi lần.
+        distance = np.vectorize(distance, signature="(d),(d)->()", otypes=[float])
+        center_of = partial(np.apply_along_axis, center, 0)
 
-        Mỗi cột của bảng chi phí ứng với một tâm.
-        Hàm đo NumPy tính cả cột cùng lúc; hàm đo tùy chỉnh có thể nhận từng điểm.
-        argmin theo hàng lấy tâm đầu tiên khi có nhiều tâm cùng khoảng cách.
-        Trả nhãn từng mẫu và tổng chi phí đến những tâm vừa chọn.
-        """
-        if vectorized:
-            costs = np.column_stack([distance(X, c) for c in centers])
-        else:
-            costs = np.array([[distance(x, c) for c in centers] for x in X])
+    previous, history = None, []
+    for step in range(max_iter + 1):
+        costs = np.column_stack([distance(X, c) for c in centers])
         labels = costs.argmin(axis=1)
-        return labels, float(costs[np.arange(len(X)), labels].sum())
-
-    labels, _ = assign()
-    history = []
-    for step in range(max_iter):
+        if step:  # Vòng 0 chỉ gán nhãn cho tâm ban đầu.
+            cost = float(costs.min(axis=1).sum())
+            history.append(cost)
+            if trace:
+                print(
+                    f"Vòng {step} | tâm: {centers.tolist()} | nhãn: {labels.tolist()} | J: {cost}"
+                )
+            if np.array_equal(labels, previous) or step == max_iter:
+                break
+        previous = labels
         for j in range(k):
             group = X[labels == j]
             if len(group):
-                centers[j] = (
-                    center(group, axis=0)
-                    if vectorized
-                    else np.apply_along_axis(center, 0, group)
-                )
-        new_labels, cost = assign()
-        history.append(cost)
-        if trace:
-            print(
-                "Vòng",
-                step + 1,
-                "| tâm:",
-                centers.tolist(),
-                "| nhãn:",
-                new_labels.tolist(),
-                "| J:",
-                cost,
-            )
-        if np.array_equal(new_labels, labels):
-            break
-        labels = new_labels
+                centers[j] = center_of(group)
     return labels.tolist(), centers.tolist(), history
 
 

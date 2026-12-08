@@ -3,7 +3,7 @@
 from math import inf
 
 
-def minimax(state, children, evaluate, depth, maximizing=True, prune=True):
+def minimax(state, children, evaluate, depth, maximizing=True, prune=True, *, bounds=(-inf, inf)):
     """Chọn nước đi trên cây trò chơi hai người theo Minimax.
 
     children sinh cặp (nước đi, trạng thái con) của bên đang chơi.
@@ -13,30 +13,19 @@ def minimax(state, children, evaluate, depth, maximizing=True, prune=True):
     """
     if depth < 0:
         raise ValueError("depth phải >= 0")
-
-    def visit(node, left, is_max, alpha, beta):
-        """Tính giá trị của một nút và nước đi tương ứng bằng đệ quy.
-
-        left là độ sâu còn lại, is_max xác định lấy điểm lớn nhất hay nhỏ nhất.
-        Nút hết độ sâu hoặc không có nước đi được chấm bằng evaluate.
-        Sau mỗi con, cập nhật điểm tốt nhất và cận alpha hoặc beta.
-        Nếu bật cắt tỉa, dừng xét các con còn lại khi alpha đạt hoặc vượt beta.
-        """
-        moves = list(children(node)) if left else []
-        if not moves:
-            return evaluate(node), None
-        best = -inf if is_max else inf
-        action = None
-        for move, child in moves:
-            score, _ = visit(child, left - 1, not is_max, alpha, beta)
-            if (is_max and score > best) or (not is_max and score < best):
-                best, action = score, move
-            if is_max:
-                alpha = max(alpha, best)
-            else:
-                beta = min(beta, best)
-            if prune and alpha >= beta:
-                break
-        return best, action
-
-    return visit(state, depth, maximizing, -inf, inf)
+    moves = list(children(state)) if depth else []
+    if not moves:
+        return evaluate(state), None
+    alpha, beta = bounds
+    best, action = (-inf if maximizing else inf), None
+    for move, child in moves:
+        score, _ = minimax(child, children, evaluate, depth - 1, not maximizing, prune, bounds=(alpha, beta))
+        if (maximizing and score > best) or (not maximizing and score < best):
+            best, action = score, move
+        if maximizing:
+            alpha = max(alpha, best)
+        else:
+            beta = min(beta, best)
+        if prune and alpha >= beta:
+            break
+    return best, action

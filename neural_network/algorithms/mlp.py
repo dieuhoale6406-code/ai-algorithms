@@ -38,8 +38,7 @@ def forward(layers, row):
     activations = [np.asarray(row, dtype=float)]
     for i, (weights, biases) in enumerate(layers):
         logits = activations[-1] @ np.asarray(weights).T + biases
-        output = softmax(logits) if i == len(layers) - 1 else np.tanh(logits)
-        activations.append(output)
+        activations.append(softmax(logits) if i == len(layers) - 1 else np.tanh(logits))
     return activations, logits
 
 
@@ -97,8 +96,8 @@ def fit(X, y, hidden=(8,), epochs=150, rate=0.05, seed=0, batch_size=1, momentum
     classes = list(dict.fromkeys(y))
     if len(classes) < 2:
         raise ValueError("Train cần ít nhất hai lớp")
-    index = {label: i for i, label in enumerate(classes)}
-    targets = np.array([index[label] for label in y])
+    index = {c: i for i, c in enumerate(classes)}
+    targets = np.array([index[c] for c in y])
     layers = initialize([X.shape[1], *hidden, len(classes)], seed)
     velocity = [(np.zeros_like(w), np.zeros_like(b)) for w, b in layers]
     rng = np.random.default_rng(seed)
@@ -108,13 +107,10 @@ def fit(X, y, hidden=(8,), epochs=150, rate=0.05, seed=0, batch_size=1, momentum
             batch = order[start : start + batch_size]
             activations, _ = forward(layers, X[batch])
             grads = backward(layers, activations, targets[batch])
-            for i, ((w, b), (dw, db)) in enumerate(zip(layers, grads)):
-                vw, vb = velocity[i]
-                vw = momentum * vw - rate * dw
-                vb = momentum * vb - rate * db
-                w += vw
-                b += vb
-                velocity[i] = vw, vb
+            for layer, grad, speed in zip(layers, grads, velocity):
+                for param, slope, v in zip(layer, grad, speed):
+                    v[:] = momentum * v - rate * slope
+                    param += v
     return layers, classes
 
 

@@ -41,28 +41,31 @@ def bfs(start, goal, neighbors):
     return [], order
 
 
-def dfs(start, goal, neighbors):
+def dfs(start, goal, neighbors, *, limit=None):
     """Duyệt đồ thị theo chiều sâu với một ngăn xếp.
 
-    Mỗi mục đang chờ lưu trạng thái và cha đã dẫn tới nó.
-    Khi lấy ra lần đầu, ghi cha, ghi thứ tự duyệt và kiểm tra đích.
+    Mỗi mục trong stack lưu trạng thái và độ sâu để quay lui trên path.
+    DFS thường dùng seen chung. Khi giới hạn độ sâu, chỉ chặn chu trình trên path.
     Đẩy hàng xóm theo thứ tự ngược để xét hàng xóm đầu tiên trước.
     Trả đường đi tìm được và thứ tự duyệt; đường này có thể dài hơn BFS.
     """
-    stack = [(start, start)]
-    parent = {}
-    order = []
+    if limit is not None and limit < 0:
+        raise ValueError("limit phải >= 0")
+    stack, path, order, seen = [(start, 0)], [], [], set()
     while stack:
-        state, previous = stack.pop()
-        if state in parent:
+        state, depth = stack.pop()
+        del path[depth:]  # Quay lại đúng cha của state.
+        if state in (seen if limit is None else path):
             continue
-        parent[state] = previous
+        path.append(state)
         order.append(state)
         if goal(state):
-            return path_to(parent, state), order
-        for nxt in reversed(list(neighbors(state))):
-            if nxt not in parent:
-                stack.append((nxt, state))
+            return path, order
+        if limit is None:
+            seen.add(state)
+        if depth != limit:
+            for nxt in reversed(list(neighbors(state))):
+                stack.append((nxt, depth + 1))
     return [], order
 
 
@@ -70,38 +73,11 @@ def depth_limited(start, goal, neighbors, limit):
     """Tìm theo chiều sâu với số cạnh tối đa trên mỗi nhánh.
 
     limit bằng 0 chỉ cho phép kiểm tra trạng thái xuất phát.
-    Lưu đường đi hiện tại và bỏ qua các bước quay lại chính nhánh đó.
+    Ngăn xếp giữ đỉnh và độ sâu, path giữ nhánh hiện tại.
     Một trạng thái vẫn có thể được xét lại từ nhánh khác ngắn hơn.
     Trả đường đi tới đích trong giới hạn và thứ tự các lượt thăm.
     """
-    if limit < 0:
-        raise ValueError("limit phải >= 0")
-    order = []
-    path = [start]
-
-    def visit(remaining):
-        """Duyệt tiếp từ trạng thái cuối của đường đi hiện tại.
-
-        remaining cho biết còn được phép đi thêm bao nhiêu cạnh.
-        Ghi nhận lượt thăm và sao chép đường đi ngay khi gặp đích.
-        Trước mỗi lần gọi sâu hơn thêm hàng xóm, sau đó bỏ nó khi quay lui.
-        Trả đường đi đầu tiên tìm được hoặc danh sách rỗng nếu nhánh thất bại.
-        """
-        state = path[-1]
-        order.append(state)
-        if goal(state):
-            return path.copy()
-        if remaining:
-            for nxt in neighbors(state):
-                if nxt not in path:
-                    path.append(nxt)
-                    answer = visit(remaining - 1)
-                    path.pop()
-                    if answer:
-                        return answer
-        return []
-
-    return visit(limit), order
+    return dfs(start, goal, neighbors, limit=limit)
 
 
 def iterative_deepening(start, goal, neighbors, max_depth):

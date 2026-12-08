@@ -28,6 +28,12 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(dfs(*args)[0], ["S", "A", "B", "G"])
         self.assertEqual(depth_limited(*args, 1)[0], [])
         self.assertEqual(iterative_deepening(*args, 2)[0], ["S", "B", "G"])
+        # B hết độ sâu khi tới qua A, nhưng vẫn đi tiếp được khi tới từ S.
+        self.assertEqual(
+            depth_limited(*args, 2),
+            (["S", "B", "G"], ["S", "A", "B", "B", "G"]),
+        )
+        self.assertEqual(dfs("S", lambda _: False, graph.__getitem__)[1], ["S", "A", "B", "G"])
 
     def test_astar_reopens_for_inconsistent_admissible_h(self):
         """Kiểm tra A* khi heuristic là cận dưới nhưng thiếu tính nhất quán.
