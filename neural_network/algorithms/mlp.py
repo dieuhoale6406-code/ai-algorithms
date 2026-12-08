@@ -1,11 +1,11 @@
 """Mạng phân loại nhiều lớp. Lớp ẩn tanh, đầu ra softmax, loss cross-entropy."""
 
 from itertools import pairwise
-from math import exp, log, sqrt, tanh
-from random import Random
 
-from data_tools import numeric_rows
-from neural_network.algorithms.logistic import linear, softmax
+import numpy as np
+
+from data_tools import numeric_matrix
+from neural_network.algorithms.logistic import softmax
 
 
 def initialize(sizes, seed=0):
@@ -18,56 +18,52 @@ def initialize(sizes, seed=0):
     """
     if len(sizes) < 2 or min(sizes) < 1:
         raise ValueError("Cần kích thước dương cho mỗi lớp")
-    rng = Random(seed)
+    rng = np.random.default_rng(seed)
     layers = []
     for inputs, outputs in pairwise(sizes):
-        limit = sqrt(6 / (inputs + outputs))
-        weights = [
-            [rng.uniform(-limit, limit) for _ in range(inputs)] for _ in range(outputs)
-        ]
-        layers.append((weights, [0.0] * outputs))
+        limit = np.sqrt(6 / (inputs + outputs))
+        weights = rng.uniform(-limit, limit, (outputs, inputs))
+        layers.append((weights, np.zeros(outputs)))
     return layers
 
 
 def forward(layers, row):
-    """Lan truyền một mẫu từ lớp đầu vào đến lớp đầu ra.
+    """Lan truyền một mẫu hoặc một batch từ lớp đầu vào đến lớp đầu ra.
 
     Tại mỗi lớp, nhân đầu vào với từng hàng trọng số rồi cộng bias.
     Áp dụng tanh ở các lớp ẩn và softmax tại lớp cuối.
     Giữ cả mẫu đầu vào và các đầu ra trung gian cho bước backprop.
     Trả (các vectơ kích hoạt, logits cuối) để tính xác suất và loss.
     """
-    activations = [row]
+    activations = [np.asarray(row, dtype=float)]
     for i, (weights, biases) in enumerate(layers):
-        logits = [linear(activations[-1], w, b) for w, b in zip(weights, biases)]
-        if i == len(layers) - 1:
-            activations.append(softmax(logits))
-        else:
-            activations.append([tanh(z) for z in logits])
+        logits = activations[-1] @ np.asarray(weights).T + biases
+        output = softmax(logits) if i == len(layers) - 1 else np.tanh(logits)
+        activations.append(output)
     return activations, logits
 
 
 def backward(layers, activations, target):
-    """Lan truyền ngược để tính gradient của mọi tham số cho một mẫu.
+    """Lan truyền ngược để tính gradient cho một mẫu hoặc một batch.
 
-    target là chỉ số lớp thật, activations lấy từ lần forward tương ứng.
+    target là chỉ số lớp thật cho một mẫu hoặc vectơ chỉ số của batch.
     Đầu ra softmax kết hợp cross-entropy cho delta bằng p trừ one-hot.
     Ở lớp ẩn, truyền delta qua các trọng số cũ rồi nhân đạo hàm tanh.
-    Trả các cặp (dW, db) theo thứ tự lớp để bước học cập nhật cùng lúc.
+    Trả các cặp (dW, db) theo thứ tự lớp, lấy trung bình trên batch.
     """
-    delta = activations[-1].copy()
-    delta[target] -= 1
+    delta = np.atleast_2d(activations[-1]).copy()
+    targets = np.atleast_1d(target)
+    if targets.shape != (len(delta),):
+        raise ValueError("Cần một chỉ số lớp thật cho mỗi dòng")
+    delta[np.arange(len(delta)), targets] -= 1
+    delta /= len(delta)
     gradients = []
     for i in reversed(range(len(layers))):
-        prev = activations[i]
-        dw = [[d * x for x in prev] for d in delta]
-        gradients.append((dw, delta))
+        prev = np.atleast_2d(activations[i])
+        gradients.append((delta.T @ prev, delta.sum(axis=0)))
         if i:
             weights, _ = layers[i]
-            delta = [
-                (1 - a * a) * sum(w[j] * d for w, d in zip(weights, delta))
-                for j, a in enumerate(prev)
-            ]
+            delta = (delta @ weights) * (1 - prev**2)
     return gradients[::-1]
 
 
@@ -79,20 +75,21 @@ def cross_entropy(logits, target):
     Trừ điểm của lớp thật để thu được âm log xác suất của lớp đó.
     Trả loss của một mẫu; xác suất lớp thật càng cao thì loss càng nhỏ.
     """
-    top = max(logits)
-    return (top - logits[target]) + log(sum(exp(z - top) for z in logits))
+    scores = np.asarray(logits, dtype=float)
+    shifted = scores - scores.max()
+    return float(np.logaddexp.reduce(shifted) - shifted[target])
 
 
 def fit(X, y, hidden=(8,), epochs=150, rate=0.05, seed=0, batch_size=1, momentum=0.0):
     """Huấn luyện mạng phân loại với lớp ẩn tanh và đầu ra softmax.
 
     Lấy số chiều từ X và mã hóa các nhãn của y thành chỉ số lớp.
-    Mỗi epoch xáo mẫu, chia batch rồi cộng gradient qua từng mẫu.
+    Mỗi epoch xáo mẫu, chia batch rồi tính gradient cả batch bằng tích ma trận.
     Lấy trung bình gradient của batch và cập nhật với rate và momentum.
     batch_size bằng 1 cho SGD, bằng số mẫu cho cập nhật toàn tập.
     Trả (layers, classes) để predict khôi phục đúng nhãn ban đầu.
     """
-    X = numeric_rows(X)
+    X = numeric_matrix(X)
     if len(y) != len(X) or epochs < 1 or batch_size < 1 or rate <= 0:
         raise ValueError("Kiểm tra X, y, epochs, batch_size và rate")
     if not 0 <= momentum < 1:
@@ -101,43 +98,23 @@ def fit(X, y, hidden=(8,), epochs=150, rate=0.05, seed=0, batch_size=1, momentum
     if len(classes) < 2:
         raise ValueError("Train cần ít nhất hai lớp")
     index = {label: i for i, label in enumerate(classes)}
-    layers = initialize([len(X[0]), *hidden, len(classes)], seed)
-
-    def zeros():
-        """Tạo bộ đệm toàn số 0 có kích thước khớp với tham số mạng.
-
-        Duyệt từng cặp ma trận trọng số và vectơ bias trong layers.
-        Tạo riêng từng hàng để cập nhật một hàng không làm đổi hàng khác.
-        Cấu trúc này dùng cho tổng gradient của batch và vận tốc momentum.
-        Mỗi lần gọi trả các danh sách mới, độc lập với tham số của mạng.
-        """
-        return [
-            ([[0.0] * len(w) for w in weights], [0.0] * len(b)) for weights, b in layers
-        ]
-
-    velocity = zeros()
-    order = list(range(len(X)))
-    rng = Random(seed)
+    targets = np.array([index[label] for label in y])
+    layers = initialize([X.shape[1], *hidden, len(classes)], seed)
+    velocity = [(np.zeros_like(w), np.zeros_like(b)) for w, b in layers]
+    rng = np.random.default_rng(seed)
     for _ in range(epochs):
-        rng.shuffle(order)
+        order = rng.permutation(len(X))
         for start in range(0, len(X), batch_size):
             batch = order[start : start + batch_size]
-            sums = zeros()
-            for idx in batch:
-                activations, _ = forward(layers, X[idx])
-                grads = backward(layers, activations, index[y[idx]])
-                for (sw, sb), (dw, db) in zip(sums, grads):
-                    for j in range(len(db)):
-                        sb[j] += db[j]
-                        for k, g in enumerate(dw[j]):
-                            sw[j][k] += g
-            for (w, b), (sw, sb), (vw, vb) in zip(layers, sums, velocity):
-                for j in range(len(b)):
-                    vb[j] = momentum * vb[j] - rate * sb[j] / len(batch)
-                    b[j] += vb[j]
-                    for k in range(len(w[j])):
-                        vw[j][k] = momentum * vw[j][k] - rate * sw[j][k] / len(batch)
-                        w[j][k] += vw[j][k]
+            activations, _ = forward(layers, X[batch])
+            grads = backward(layers, activations, targets[batch])
+            for i, ((w, b), (dw, db)) in enumerate(zip(layers, grads)):
+                vw, vb = velocity[i]
+                vw = momentum * vw - rate * dw
+                vb = momentum * vb - rate * db
+                w += vw
+                b += vb
+                velocity[i] = vw, vb
     return layers, classes
 
 
@@ -145,14 +122,13 @@ def predict(model, X):
     """Dùng mạng đã học để gán nhãn cho một hoặc nhiều mẫu.
 
     Tách layers và danh sách classes từ kết quả của fit.
-    Chạy forward cho từng dòng đặc trưng trong X.
+    Chạy forward cho các dòng đặc trưng trong X bằng một phép tính theo batch.
     Lấy chỉ số có xác suất lớn nhất ở lớp cuối rồi tra nhãn gốc.
     Trả danh sách nhãn theo đúng thứ tự các mẫu đầu vào.
     """
     layers, classes = model
-    result = []
-    for row in X:
-        activations, _ = forward(layers, row)
-        probabilities = activations[-1]
-        result.append(classes[max(range(len(classes)), key=probabilities.__getitem__)])
-    return result
+    rows = list(X) if not isinstance(X, np.ndarray) else X
+    if not len(rows):
+        return []
+    activations, _ = forward(layers, numeric_matrix(rows))
+    return [classes[i] for i in activations[-1].argmax(axis=1)]

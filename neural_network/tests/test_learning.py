@@ -3,6 +3,8 @@ from math import log
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import numpy as np
+
 from data_tools import fit_scaler, read_xy, transform
 from inspect_data import inspect
 from neural_network.algorithms.logistic import (
@@ -40,6 +42,25 @@ class LearningTests(unittest.TestCase):
         self.assertEqual(neuron_step([2], 1, [0], 0, 0.1), ([0.05], 0.025))
         self.assertEqual(neuron_step([2], 1, [0], 0, 0.1, "bce"), ([0.1], 0.05))
         self.assertEqual(binary_loss(-1000, 1), 1000)
+        self.assertGreater(binary_loss(50, 1), 0)
+
+    def test_batch_backprop(self):
+        """Đối chiếu gradient của batch với trung bình gradient từng mẫu.
+
+        Dùng ba mẫu, hai đặc trưng và hai nhãn để phân biệt các trục.
+        Kiểm tra xác suất các lớp cộng thành 1 riêng trên từng dòng.
+        Giữ nguyên trọng số rồi tính lại gradient cho từng mẫu trong batch.
+        Đối chiếu cả ma trận trọng số và vectơ bias ở từng lớp của mạng.
+        """
+        layers = initialize([2, 4, 2], seed=7)
+        X, y = np.array([[1, 2], [3, 0], [-1, 1]]), [0, 1, 0]
+        activations, _ = forward(layers, X)
+        np.testing.assert_allclose(activations[-1].sum(axis=1), np.ones(3))
+        batch = backward(layers, activations, y)
+        single = [backward(layers, forward(layers, x)[0], t) for x, t in zip(X, y)]
+        for i, (dw, db) in enumerate(batch):
+            np.testing.assert_allclose(dw, np.mean([g[i][0] for g in single], axis=0))
+            np.testing.assert_allclose(db, np.mean([g[i][1] for g in single], axis=0))
 
     def test_backprop_all_weights_and_biases(self):
         """Đối chiếu backprop với sai phân cho toàn bộ mạng nhỏ.

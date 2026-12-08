@@ -1,6 +1,12 @@
 # ai-algorithms
 
-Bộ mã Python để học thuật toán Trí tuệ nhân tạo và điều chỉnh lời giải khi đổi đề. Python 3.10 trở lên. Các ví dụ chạy từ thư mục gốc, dùng thư viện chuẩn. Riêng phần tính công thức đạo hàm tự động dùng SymPy.
+Bộ mã Python để học thuật toán Trí tuệ nhân tạo và điều chỉnh lời giải khi đổi đề. Dùng Python 3.10 trở lên và chạy các ví dụ từ thư mục gốc. Để học K-Means, mạng nơ-ron và chuẩn hóa dữ liệu, cài NumPy bằng lệnh sau.
+
+```shell
+python -m pip install -r requirements.txt
+```
+
+Ở K-Means, mỗi hàng ứng với một điểm và mỗi cột của bảng khoảng cách ứng với một tâm. Ở mạng nhiều lớp, phép nhân `X @ W.T + b` tính đầu vào của cả lớp cho một hoặc nhiều mẫu. Các thuật toán tìm kiếm dùng hàng đợi, ngăn xếp và bảng tra của Python. Nếu đề yêu cầu tự cài đặt bằng thư viện chuẩn, có thể học theo [bản Python trước khi dùng NumPy](https://github.com/dieuhoale6406-code/ai-algorithms/tree/4469992).
 
 ## Tài liệu lý thuyết gốc
 

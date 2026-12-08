@@ -11,9 +11,9 @@ def minimize(grad, point, rate=0.05, steps=1000, tol=1e-8):
     Dừng nếu chuẩn Euclid của gradient không vượt tol hoặc đã đủ steps.
     Mỗi bước trừ rate nhân gradient rồi trả điểm cuối cùng.
     """
+    point = list(point)
     if rate <= 0 or steps < 0 or tol < 0 or not point:
         raise ValueError("Kiểm tra điểm đầu, rate, steps và tol")
-    point = list(point)
     for _ in range(steps):
         slope = list(grad(point))
         if len(slope) != len(point) or not all(map(isfinite, slope)):

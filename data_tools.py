@@ -2,9 +2,25 @@
 
 import ast
 import csv
-from math import isfinite
 from random import Random
-from statistics import fmean, pstdev
+
+import numpy as np
+
+
+def numeric_matrix(rows):
+    """Đưa các mẫu về ma trận float có dạng (số mẫu, số đặc trưng).
+
+    Mỗi dòng phải có cùng số phần tử và ít nhất một cột.
+    Chấp nhận mảng NumPy, bảng số và bộ sinh các dòng.
+    Kiểm tra NaN và vô cực trước khi đưa dữ liệu vào thuật toán.
+    Trả ma trận hai chiều; các hàm học chỉ đọc ma trận đầu vào.
+    """
+    if not isinstance(rows, np.ndarray):
+        rows = [list(row) for row in rows]
+    X = np.asarray(rows, dtype=float)
+    if X.ndim != 2 or not X.size or not np.isfinite(X).all():
+        raise ValueError("Cần bảng số hai chiều, khác rỗng và hữu hạn")
+    return X
 
 
 def numeric_rows(rows):
@@ -15,14 +31,7 @@ def numeric_rows(rows):
     Báo lỗi nếu bảng rỗng, hàng lệch chiều hoặc có NaN hay vô cực.
     Trả về danh sách mới để các thuật toán có thể lặp lại nhiều lần.
     """
-    result = [list(map(float, row)) for row in rows]
-    if not result or not result[0]:
-        raise ValueError("Cần ít nhất một mẫu và một đặc trưng")
-    width = len(result[0])
-    for row in result:
-        if len(row) != width or not all(map(isfinite, row)):
-            raise ValueError("Các mẫu phải cùng số chiều và hữu hạn")
-    return result
+    return numeric_matrix(rows).tolist()
 
 
 def read_csv(path, header=False):
@@ -86,8 +95,9 @@ def fit_scaler(X):
     Với cột hằng, dùng mẫu số 1 để tránh chia cho 0.
     Trả hai danh sách (means, scales) để dùng lại cho tập kiểm thử.
     """
-    columns = list(zip(*numeric_rows(X)))
-    return [fmean(col) for col in columns], [pstdev(col) or 1.0 for col in columns]
+    X = numeric_matrix(X)
+    scales = X.std(axis=0)
+    return X.mean(axis=0).tolist(), np.where(scales == 0, 1.0, scales).tolist()
 
 
 def transform(X, scaler):
@@ -98,11 +108,11 @@ def transform(X, scaler):
     Dùng cùng thứ tự đặc trưng như lúc gọi fit_scaler.
     Trả về bảng số mới có cùng số hàng và cột với X.
     """
-    means, scales = scaler
-    return [
-        [(x - m) / s for x, m, s in zip(row, means, scales, strict=True)]
-        for row in numeric_rows(X)
-    ]
+    X = numeric_matrix(X)
+    means, scales = map(np.asarray, scaler)
+    if means.shape != (X.shape[1],) or scales.shape != means.shape:
+        raise ValueError("Số cột phải khớp với bộ chuẩn hóa")
+    return ((X - means) / scales).tolist()
 
 
 def split(X, y, fraction=0.2, seed=0):

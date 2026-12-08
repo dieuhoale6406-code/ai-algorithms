@@ -1,11 +1,31 @@
 import unittest
+from math import dist
+from statistics import mean
+
+import numpy as np
 
 from kmeans.algorithms.evaluate import elbow, purity
-from kmeans.algorithms.kmeans import kmeans
+from kmeans.algorithms.kmeans import kmeans, partition
 from kmeans.algorithms.kmedians import kmedians
 
 
 class ClusterTests(unittest.TestCase):
+    def test_tied_centers(self):
+        """Đối chiếu cách xử lý hai tâm trùng nhau khi dùng mảng NumPy.
+
+        Chọn hai điểm đối xứng để tâm thứ nhất vẫn bằng 0 sau cập nhật.
+        Cả hai điểm cách đều hai tâm nên đều thuộc về tâm đầu tiên.
+        Tâm thứ hai rỗng và giữ nguyên, tổng chi phí bình phương bằng 2.
+        Thử cả hàm đo tùy chọn và kiểm tra giá trị khởi tạo của người gọi.
+        """
+        X = np.array([[-1.0], [1.0]])
+        initial = np.zeros((2, 1))
+        expected = ([0, 0], [[0.0], [0.0]], [2.0])
+        self.assertEqual(kmeans(X, 2, initial=initial), expected)
+        self.assertEqual(partition(X, 2, dist, mean, initial=initial), expected)
+        kmeans([[2], [4]], 2, initial=initial)
+        np.testing.assert_array_equal(initial, [[0], [0]])
+
     def test_mean_and_median(self):
         """Kiểm tra sự khác nhau giữa tâm trung bình và tâm trung vị.
 

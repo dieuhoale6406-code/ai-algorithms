@@ -25,12 +25,12 @@ def read(path, labeled, header=False):
     return numeric_rows(rows), None
 
 
-def run(train, test, model="mlp", output=None, header=False):
+def run(train, test, model="mlp", output=None, header=False, batch_size=1):
     """Chạy trọn ví dụ huấn luyện và dự đoán từ hai tệp dữ liệu.
 
     Đọc nhãn train và tính tham số chuẩn hóa chỉ trên các mẫu train.
     Áp dụng cùng tham số chuẩn hóa cho cả train và test.
-    Học MLP hoặc các neuron một-chọi-còn-lại rồi in kết quả dự đoán.
+    Học MLP theo batch_size hoặc học từng neuron một-chọi-còn-lại.
     In accuracy cho tập có nhãn; nếu có output thì ghi mỗi nhãn một dòng.
     Trả danh sách dự đoán của tập test theo thứ tự ban đầu.
     """
@@ -41,7 +41,7 @@ def run(train, test, model="mlp", output=None, header=False):
     scaler = fit_scaler(X)
     X, new = transform(X, scaler), transform(new, scaler)
     if model == "mlp":
-        net = fit(X, y)
+        net = fit(X, y, batch_size=batch_size)
         fitted, guesses = predict(net, X), predict(net, new)
     else:
         models = one_vs_rest(X, y)
@@ -74,7 +74,10 @@ if __name__ == "__main__":
     parser.add_argument("train", nargs="?", default=folder / "train.csv")
     parser.add_argument("test", nargs="?", default=folder / "test.csv")
     parser.add_argument("--model", choices=["mlp", "ovr"], default="mlp")
+    parser.add_argument(
+        "--batch-size", type=int, default=1, help="Số mẫu mỗi lần cập nhật MLP"
+    )
     parser.add_argument("--output")
     parser.add_argument("--header", action="store_true")
     args = parser.parse_args()
-    run(args.train, args.test, args.model, args.output, args.header)
+    run(args.train, args.test, args.model, args.output, args.header, args.batch_size)

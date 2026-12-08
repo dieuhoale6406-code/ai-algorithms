@@ -1,25 +1,37 @@
 """Gán điểm vào tâm gần nhất rồi cập nhật từng tâm."""
 
-from math import dist
 from random import Random
-from statistics import fmean
 
-from data_tools import numeric_rows
+import numpy as np
+
+from data_tools import numeric_matrix
 
 
 def squared_distance(a, b):
     """Tính bình phương khoảng cách Euclid giữa hai điểm.
 
     a và b là hai vectơ số có cùng số chiều.
-    Khoảng cách Euclid được tính trên tất cả các tọa độ.
-    Bình phương kết quả để lấy chi phí của một điểm đối với một tâm.
+    Trừ hai vectơ rồi bình phương các độ lệch theo tọa độ.
+    Cộng trên trục cuối để cũng có thể tính cả bảng điểm với một tâm.
     Ví dụ, độ lệch (3, 4) cho chi phí 25 trong hàm mục tiêu K-Means.
     """
-    return dist(a, b) ** 2
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    if a.shape[-1] != b.shape[-1]:
+        raise ValueError("Hai điểm phải cùng số chiều")
+    return np.sum((a - b) ** 2, axis=-1)
 
 
 def partition(
-    X, k, distance, center, *, initial=None, seed=0, max_iter=100, trace=False
+    X,
+    k,
+    distance,
+    center,
+    *,
+    initial=None,
+    seed=0,
+    max_iter=100,
+    trace=False,
+    vectorized=False,
 ):
     """Lặp hai bước gán cụm và cập nhật tâm trên bảng số X.
 
@@ -29,52 +41,59 @@ def partition(
     Ghi chi phí mỗi vòng và dừng khi nhãn ổn định hoặc hết max_iter.
     Trả (nhãn, tâm, lịch sử chi phí). Bật trace để theo dõi từng vòng.
     """
-    X = numeric_rows(X)
+    X = numeric_matrix(X)
     unique = list(dict.fromkeys(map(tuple, X)))
     if not 1 <= k <= len(unique) or max_iter < 1:
         raise ValueError("Cần 1 <= k <= số điểm phân biệt và max_iter >= 1")
-    centers = (
-        numeric_rows(initial) if initial is not None else Random(seed).sample(unique, k)
-    )
-    if len(centers) != k or len(centers[0]) != len(X[0]):
+    centers = numeric_matrix(
+        initial if initial is not None else Random(seed).sample(unique, k)
+    ).copy()
+    if centers.shape != (k, X.shape[1]):
         raise ValueError("Tâm ban đầu phải có kích thước k × số đặc trưng")
 
     def assign():
-        """Gán mỗi điểm của X cho một trong các tâm hiện tại.
+        """Tìm tâm gần nhất và chi phí của từng mẫu.
 
-        X, centers, k và hàm distance lấy từ vòng lặp bên ngoài.
-        Với mỗi điểm, xét chi phí tới cả k tâm.
-        Nếu nhiều tâm cùng chi phí nhỏ nhất, chọn chỉ số đầu tiên.
-        Trả danh sách mã cụm theo đúng thứ tự các dòng của X.
+        Mỗi cột của bảng chi phí ứng với một tâm.
+        Hàm đo NumPy tính cả cột cùng lúc; hàm đo tùy chỉnh có thể nhận từng điểm.
+        argmin theo hàng lấy tâm đầu tiên khi có nhiều tâm cùng khoảng cách.
+        Trả nhãn từng mẫu và tổng chi phí đến những tâm vừa chọn.
         """
-        return [min(range(k), key=lambda j: distance(x, centers[j])) for x in X]
+        if vectorized:
+            costs = np.column_stack([distance(X, c) for c in centers])
+        else:
+            costs = np.array([[distance(x, c) for c in centers] for x in X])
+        labels = costs.argmin(axis=1)
+        return labels, float(costs[np.arange(len(X)), labels].sum())
 
-    labels = assign()
+    labels, _ = assign()
     history = []
-    for _ in range(max_iter):
-        groups: list[list[list[float]]] = [[] for _ in range(k)]
-        for x, label in zip(X, labels):
-            groups[label].append(x)
-        for j, group in enumerate(groups):
-            if group:  # Cụm rỗng giữ tâm cũ, tránh phép chia cho 0.
-                centers[j] = [center(col) for col in zip(*group)]
-        new_labels = assign()
-        history.append(sum(distance(x, centers[j]) for x, j in zip(X, new_labels)))
+    for step in range(max_iter):
+        for j in range(k):
+            group = X[labels == j]
+            if len(group):
+                centers[j] = (
+                    center(group, axis=0)
+                    if vectorized
+                    else np.apply_along_axis(center, 0, group)
+                )
+        new_labels, cost = assign()
+        history.append(cost)
         if trace:
             print(
                 "Vòng",
-                len(history),
+                step + 1,
                 "| tâm:",
-                centers,
+                centers.tolist(),
                 "| nhãn:",
-                new_labels,
+                new_labels.tolist(),
                 "| J:",
-                history[-1],
+                cost,
             )
-        if new_labels == labels:
+        if np.array_equal(new_labels, labels):
             break
         labels = new_labels
-    return labels, centers, history
+    return labels.tolist(), centers.tolist(), history
 
 
 def kmeans(X, k, **options):
@@ -85,4 +104,4 @@ def kmeans(X, k, **options):
     Cập nhật tâm bằng trung bình cộng từng chiều của các điểm trong cụm.
     Chuyển tùy chọn khởi tạo và dừng cho partition, trả nhãn, tâm và chi phí.
     """
-    return partition(X, k, squared_distance, fmean, **options)
+    return partition(X, k, squared_distance, np.mean, vectorized=True, **options)

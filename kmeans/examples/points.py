@@ -1,8 +1,9 @@
 from itertools import combinations
-from statistics import fmean
+
+import numpy as np
 
 from kmeans.algorithms.evaluate import elbow, purity
-from kmeans.algorithms.kmeans import kmeans, squared_distance
+from kmeans.algorithms.kmeans import kmeans
 from kmeans.algorithms.kmedians import kmedians
 
 
@@ -23,8 +24,8 @@ def enumerate_splits(points):
             )
             cost = 0.0
             for group in groups:
-                center = list(map(fmean, zip(*group)))
-                cost += sum(squared_distance(p, center) for p in group)
+                X = np.asarray(group, dtype=float)
+                cost += float(((X - X.mean(axis=0)) ** 2).sum())
             yield cost, groups
 
 

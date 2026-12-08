@@ -1,4 +1,4 @@
-from statistics import median
+import numpy as np
 
 from kmeans.algorithms.kmeans import partition
 
@@ -11,7 +11,10 @@ def manhattan(a, b):
     Cộng các độ lệch thành khoảng cách L1 của hai điểm.
     Ví dụ, chênh lệch 3 và 4 theo hai trục cho khoảng cách 7.
     """
-    return sum(abs(x - y) for x, y in zip(a, b, strict=True))
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    if a.shape[-1] != b.shape[-1]:
+        raise ValueError("Hai điểm phải cùng số chiều")
+    return np.abs(a - b).sum(axis=-1)
 
 
 def kmedians(X, k, **options):
@@ -22,4 +25,4 @@ def kmedians(X, k, **options):
     Dùng trung vị của từng cột làm tọa độ tâm ở vòng kế tiếp.
     Trả nhãn, tâm và lịch sử tổng khoảng cách L1 qua các vòng.
     """
-    return partition(X, k, manhattan, median, **options)
+    return partition(X, k, manhattan, np.median, vectorized=True, **options)

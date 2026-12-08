@@ -1,20 +1,19 @@
 """Một neuron sigmoid. dot + bias → output → delta → cập nhật."""
 
-from math import exp, log1p
+import numpy as np
 
-from data_tools import numeric_rows
+from data_tools import numeric_matrix
 
 
 def sigmoid(z):
     """Đổi điểm tuyến tính z thành đầu ra của neuron logistic.
 
     Giá trị tại z=0 là 0.5, thường là ngưỡng phân lớp nhị phân.
-    Tính exp với số mũ không dương để tránh tràn số.
-    Chọn dạng tương đương của công thức tùy dấu của z.
+    Dùng logaddexp để tính log mẫu số một cách ổn định.
+    Sau đó lấy hàm mũ của số đối để thu được xác suất.
     Trả một số từ 0 đến 1 để tính loss hoặc dự đoán.
     """
-    small = exp(-abs(z))
-    return 1 / (1 + small) if z >= 0 else small / (1 + small)
+    return np.exp(-np.logaddexp(0, -np.asarray(z, dtype=float)))
 
 
 def linear(x, weights, bias):
@@ -25,7 +24,7 @@ def linear(x, weights, bias):
     Cộng các tích và thêm bias một lần cho toàn bộ mẫu.
     Trả logit z để truyền vào hàm kích hoạt hoặc xét dấu.
     """
-    return sum(v * w for v, w in zip(x, weights, strict=True)) + bias
+    return np.dot(x, weights) + bias
 
 
 def softmax(scores):
@@ -34,23 +33,23 @@ def softmax(scores):
     scores chứa một điểm thực cho mỗi lớp của cùng một mẫu.
     Trừ điểm lớn nhất trước khi lấy hàm mũ để tránh tràn số.
     Chia từng kết quả cho tổng các kết quả hàm mũ.
-    Trả danh sách xác suất theo thứ tự lớp ban đầu, tổng xấp xỉ 1.
+    Trả mảng xác suất theo thứ tự lớp; tổng trên trục cuối xấp xỉ 1.
     """
-    peak = max(scores)
-    values = [exp(z - peak) for z in scores]
-    total = sum(values)
-    return [v / total for v in values]
+    scores = np.asarray(scores, dtype=float)
+    values = np.exp(scores - scores.max(axis=-1, keepdims=True))
+    return values / values.sum(axis=-1, keepdims=True)
 
 
 def binary_loss(z, y):
     """Tính binary cross-entropy của một mẫu từ logit z.
 
     Nhãn y có giá trị 0 hoặc 1.
-    Công thức dùng log1p và exp(-abs(z)) để giữ ổn định số.
+    Dùng log1p và exp(-abs(z)) để giữ cả các loss rất nhỏ.
     Ví dụ, z rất âm trong khi y=1 cho mức phạt lớn.
     Trả một giá trị loss để đo mức phù hợp với nhãn thật.
     """
-    return max(z, 0) - y * z + log1p(exp(-abs(z)))
+    z = np.asarray(z, dtype=float)
+    return np.maximum(z, 0) - y * z + np.log1p(np.exp(-np.abs(z)))
 
 
 def neuron_step(x, y, weights, bias, rate, loss="squared"):
@@ -69,7 +68,9 @@ def neuron_step(x, y, weights, bias, rate, loss="squared"):
         delta = o - y
     else:
         raise ValueError("loss phải là squared hoặc bce")
-    updated = [w - rate * delta * v for w, v in zip(weights, x)]
+    updated = np.asarray(weights) - rate * delta * np.asarray(x)
+    if not isinstance(weights, np.ndarray):
+        updated = updated.tolist()
     return updated, bias - rate * delta
 
 
@@ -81,15 +82,14 @@ def train_binary(X, y, epochs=200, rate=0.1, loss="bce"):
     Mỗi epoch duyệt dữ liệu theo thứ tự và cập nhật ngay sau từng mẫu.
     Trả (weights, bias) dùng với linear và sigmoid để dự đoán.
     """
-    X = numeric_rows(X)
-    if len(y) != len(X) or any(v not in (0, 1) for v in y):
+    X = numeric_matrix(X)
+    if len(y) != len(X) or not np.isin(y, [0, 1]).all():
         raise ValueError("Cần một nhãn 0/1 cho mỗi dòng")
-    weights = [0.0] * len(X[0])
-    bias = 0.0
+    weights, bias = np.zeros(X.shape[1]), 0.0
     for _ in range(epochs):
         for row, target in zip(X, y):
             weights, bias = neuron_step(row, target, weights, bias, rate, loss)
-    return weights, bias
+    return weights.tolist(), bias
 
 
 def one_vs_rest(X, labels, **options):
