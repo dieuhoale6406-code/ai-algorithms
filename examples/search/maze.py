@@ -134,8 +134,27 @@ def castle(input_path, output_path, base=1):
 
 
 if __name__ == "__main__":
+    # Ví dụ ngắn: 1 là đường, 0 là tường, mỗi bước đi bốn hướng tốn 1.
     grid = [[1,1,1],[1,0,1],[1,1,1]]
+    start, target = (0,0), (2,0)
+
+    def manhattan(pos):
+        """Ước lượng số bước từ pos đến target bằng khoảng cách Manhattan.
+        pos và target đều là (hàng, cột).
+        Cộng độ lệch hàng với độ lệch cột.
+        Ví dụ từ (0,0) tới (2,0) có h=2.
+        Đây chính là hàm heuristic truyền vào A* hoặc Greedy.
+        """
+        return abs(pos[0] - target[0]) + abs(pos[1] - target[1])
+
+    goal = lambda pos: pos == target
+    neighbors = lambda pos: [(q, 1) for q in around(grid, pos)]
+    path, cost, order = astar(start, goal, neighbors, manhattan)
+    print("Manhattan at start:", manhattan(start))
+    print("Direct A*:", path, "| steps:", cost, "| order:", order)
+
+    # So sánh thêm bốn thuật toán qua hàm giải mê cung.
     for algorithm in (bfs, dfs, greedy, astar):
-        path, cost, order = solve_maze(grid, (0,0), [(2,0)], algorithm=algorithm)
+        path, cost, order = solve_maze(grid, start, [target], algorithm=algorithm)
         print(algorithm.__name__, "| path:", path, "| steps:", cost, "| order:", order)
     print("All goals:", visit_all(grid, (0,0), [(0,2),(2,2)])[1])

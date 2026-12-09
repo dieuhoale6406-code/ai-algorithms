@@ -109,6 +109,7 @@ Chọn thuật toán bằng `solve_maze(..., algorithm=bfs)`, `algorithm=dfs`, `
 ### Ý phải thuộc
 
 - BFS tìm đường ít cạnh nhất. UCS ưu tiên g, Greedy ưu tiên h, A* ưu tiên g+h.
+- `heuristic` là vai trò của hàm ước lượng chi phí còn lại, Manhattan là cách tính cụ thể cho lưới bốn hướng. Cuối `examples/search/maze.py` có hàm `manhattan(pos)` và lời gọi `astar(start, goal, neighbors, manhattan)` để xem cách truyền hàm này vào thuật toán.
 - `path` là đường tới đích. `order` là các lượt duyệt. Đường có 5 ô gồm 4 bước.
 - Với cạnh có trọng số, chi phí bằng tổng trọng số trên đường, có thể khác số bước.
 - A* cần cạnh không âm, h là cận dưới và h=0 ở đích để bảo đảm tối ưu.

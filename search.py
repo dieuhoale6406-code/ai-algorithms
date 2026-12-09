@@ -41,6 +41,7 @@ def bfs(start, goal, neighbors):
 def best_first(start, goal, neighbors, heuristic, mode="astar"):
     """Lấy đỉnh có độ ưu tiên nhỏ nhất trong hàng đợi.
     UCS ưu tiên g, Greedy ưu tiên h, A* ưu tiên g + h.
+    heuristic(u) là hàm ước lượng còn lại. Manhattan là một cách tính hàm này.
     Khi có đường rẻ hơn, cập nhật chi phí và cha của đỉnh.
     Nếu hòa ưu tiên, ticket cho đỉnh vào trước được xét trước.
     Trả đường, chi phí và thứ tự duyệt. Hết đường thì chi phí bằng vô cực.
@@ -99,6 +100,10 @@ def astar(start, goal, neighbors, heuristic):
     h là cận dưới và bằng 0 ở đích để bảo đảm tối ưu.
     Dùng cùng vòng lặp và bảng cha của best_first.
     Trả đường, chi phí và thứ tự duyệt.
+    Ví dụ lưới bốn hướng, đích (2,0), mỗi bước tốn 1:
+        h = lambda pos: abs(pos[0]-2) + abs(pos[1]-0)
+        path, cost, order = astar((0,0), lambda pos: pos==(2,0), edges, h)
+    edges(pos) trả danh sách (ô kề đi được, 1). Bài đầy đủ ở cuối examples/search/maze.py.
     """
     return best_first(start, goal, neighbors, heuristic, "astar")
 
