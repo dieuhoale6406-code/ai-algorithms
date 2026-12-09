@@ -4,6 +4,8 @@ Căn cứ mục “Lộ trình ôn thi” và checklist trong `OnThiCuoiKy_TTNT.
 
 Làm từ bước 1 đến bước 9 trước. Mỗi bước cần đọc hàm, tính một ví dụ trên giấy, tự viết lại rồi chạy bài mẫu để đối chiếu. Chạy các lệnh từ thư mục gốc `ai-algorithms/`.
 
+Ngay cuối `search.py`, `kmeans.py` và `neural_network.py` đều có mục **VÍ DỤ ÁP DỤNG** với dữ liệu nhỏ. Sau khi đọc thuật toán, xem đoạn này trước khi sang bài đầy đủ trong `examples/`. Chạy trực tiếp bằng `python search.py`, `python kmeans.py`, `python neural_network.py`.
+
 ## Ưu tiên 1 — Mạng nơ-ron và đạo hàm, 45% thời gian
 
 Mã thuật toán ở [neural_network.py](neural_network.py). Bài áp dụng ở [examples/neural_network/](examples/neural_network/).
@@ -109,7 +111,7 @@ Chọn thuật toán bằng `solve_maze(..., algorithm=bfs)`, `algorithm=dfs`, `
 ### Ý phải thuộc
 
 - BFS tìm đường ít cạnh nhất. UCS ưu tiên g, Greedy ưu tiên h, A* ưu tiên g+h.
-- `heuristic` là vai trò của hàm ước lượng chi phí còn lại, Manhattan là cách tính cụ thể cho lưới bốn hướng. Cuối `examples/search/maze.py` có hàm `manhattan(pos)` và lời gọi `astar(start, goal, neighbors, manhattan)` để xem cách truyền hàm này vào thuật toán.
+- `heuristic` là vai trò của hàm ước lượng chi phí còn lại, Manhattan là cách tính cụ thể cho lưới bốn hướng. Ngay cuối `search.py` có hàm `manhattan(pos)` cùng cách gọi BFS, DFS, UCS, Greedy và A* trên một lưới.
 - `path` là đường tới đích. `order` là các lượt duyệt. Đường có 5 ô gồm 4 bước.
 - Với cạnh có trọng số, chi phí bằng tổng trọng số trên đường, có thể khác số bước.
 - A* cần cạnh không âm, h là cận dưới và h=0 ở đích để bảo đảm tối ưu.

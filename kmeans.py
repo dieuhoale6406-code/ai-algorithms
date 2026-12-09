@@ -41,3 +41,14 @@ def kmeans(X, k, centers, max_iter=100):
             break
         labels = new_labels
     return labels.tolist(), C.tolist(), history
+
+
+# VÍ DỤ ÁP DỤNG — chạy python kmeans.py.
+if __name__ == "__main__":
+    X = np.array([[0, 1], [0, 3], [5, 0], [5, 2]])
+    centers = [[0, 1], [5, 0]]  # Đề cho k=2 và hai tâm ban đầu.
+    labels, centers, history = kmeans(X, 2, centers)
+    print("Labels:", labels)
+    print("Centers:", centers)
+    print("Cost per iteration:", history)
+    # Muốn K-Medians, đổi hai dòng có ghi chú trong dist và kmeans rồi chạy lại.

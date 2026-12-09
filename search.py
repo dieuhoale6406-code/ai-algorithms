@@ -100,10 +100,6 @@ def astar(start, goal, neighbors, heuristic):
     h là cận dưới và bằng 0 ở đích để bảo đảm tối ưu.
     Dùng cùng vòng lặp và bảng cha của best_first.
     Trả đường, chi phí và thứ tự duyệt.
-    Ví dụ lưới bốn hướng, đích (2,0), mỗi bước tốn 1:
-        h = lambda pos: abs(pos[0]-2) + abs(pos[1]-0)
-        path, cost, order = astar((0,0), lambda pos: pos==(2,0), edges, h)
-    edges(pos) trả danh sách (ô kề đi được, 1). Bài đầy đủ ở cuối examples/search/maze.py.
     """
     return best_first(start, goal, neighbors, heuristic, "astar")
 
@@ -128,3 +124,43 @@ def dfs(start, goal, neighbors):
             if v not in parent:
                 stack.append((v, u))
     return [], order
+
+
+# VÍ DỤ ÁP DỤNG — chạy python search.py.
+if __name__ == "__main__":
+    grid = [[1, 1, 1], [1, 0, 1], [1, 1, 1]]  # 1 là đường, 0 là tường.
+    start, target = (0, 0), (2, 0)
+    goal = lambda pos: pos == target
+
+    def neighbors(pos):
+        """Trả các ô đi được kề pos để dùng cho BFS và DFS.
+        Mỗi vị trí là (hàng, cột).
+        Xét lên, phải, xuống, trái.
+        Bỏ ô ngoài biên và ô có giá trị 0.
+        Trả danh sách tọa độ theo thứ tự vừa xét.
+        """
+        r, c = pos
+        cells = []
+        for i, j in ((r-1, c), (r, c+1), (r+1, c), (r, c-1)):
+            if 0 <= i < len(grid) and 0 <= j < len(grid[0]) and grid[i][j] == 1:
+                cells.append((i, j))
+        return cells
+
+    def manhattan(pos):
+        """Ước lượng số bước còn lại từ pos đến target.
+        Cộng độ lệch hàng và độ lệch cột.
+        Hợp với lưới đi bốn hướng, mỗi bước có chi phí 1.
+        Hàm này đóng vai trò heuristic khi truyền vào Greedy hoặc A*.
+        Ví dụ h(0,0)=2 khi đích ở (2,0).
+        """
+        return abs(pos[0]-target[0]) + abs(pos[1]-target[1])
+
+    edges = lambda pos: [(q, 1) for q in neighbors(pos)]  # Mỗi bước tốn 1.
+
+    # BFS/DFS trả (path, order). UCS/Greedy/A* trả (path, cost, order).
+    print("BFS:", bfs(start, goal, neighbors))
+    print("DFS:", dfs(start, goal, neighbors))
+    print("UCS:", ucs(start, goal, edges))
+    print("Greedy:", greedy(start, goal, edges, manhattan))
+    print("A*:", astar(start, goal, edges, manhattan))
+    # astar ở trên gọi best_first(start, goal, edges, manhattan, mode="astar").

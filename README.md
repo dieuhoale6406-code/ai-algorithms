@@ -8,7 +8,13 @@ Ba tệp mã nguồn để học và viết Python trên giấy. Cài NumPy mộ
 | Phân cụm | [kmeans.py](kmeans.py) | `dist`, `kmeans`. Đổi hai dòng ghi chú để thành K-Medians |
 | Mạng nơ-ron | [neural_network.py](neural_network.py) | `sigmoid`, `sigmoid_deriv`, `softmax`, `cross_entropy` → lớp `NeuralNetwork` → `gradient_descent` |
 
-Mỗi hàm có đoạn mô tả để đọc trước khi luyện viết phần thân. Bài mẫu ở `examples/`, dữ liệu mẫu ở `data/`, kiểm thử ở `tests/`.
+Mỗi hàm có đoạn mô tả để đọc trước khi luyện viết phần thân. Ngay cuối mỗi tệp thuật toán có một ví dụ nhỏ để đọc và chạy trực tiếp. Các bài đầy đủ ở `examples/`, dữ liệu mẫu ở `data/`, kiểm thử ở `tests/`.
+
+```shell
+python search.py
+python kmeans.py
+python neural_network.py
+```
 
 ```text
 ai-algorithms/

@@ -127,3 +127,19 @@ def gradient_descent(df, x, lr=0.05, steps=1000):
     for _ in range(steps):
         x -= lr * np.asarray(df(x))
     return x
+
+
+# VÍ DỤ ÁP DỤNG — chạy python neural_network.py.
+if __name__ == "__main__":
+    # Bài XOR có 2 đặc trưng và 2 lớp.
+    X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])
+    y = [0, 1, 1, 0]
+    Y = np.eye(2)[y]  # Nhãn one-hot.
+    model = NeuralNetwork([2, 4, 2], lr=1, seed=1)  # 2 vào → 4 ẩn → 2 ra.
+    model.fit(X, Y, epochs=10000)
+    print("Predicted:", model.predict(X))
+    print("Loss:", cross_entropy(Y, model.forward(X)))
+
+    # Bài đạo hàm riêng. f(x)=(x-3)², df(x)=2(x-3), điểm đầu x=0.
+    x = gradient_descent(lambda x: 2*(x-3), x=0, lr=0.1)
+    print("Minimum at x:", x)  # Tiến về 3.
